@@ -37,12 +37,12 @@ func AddStudentPriorityService(db *gorm.DB, studentID, groupID uint, slotID int,
 
 	var count int64
 	if err := db.Model(&models.StudentPriorityList{}).
-		Where("student_id = ? AND slot_id = ?", studentID, slotID).
+		Where("student_id = ? AND slot_id = ? AND subject_type = ?", studentID, slotID, subjectType).
 		Count(&count).Error; err != nil {
 		return err
 	}
 
-	if count >= 3 {
+	if count > 3 {
 		return errors.New("maximum 3 priorities allowed per slot")
 	}
 
@@ -57,35 +57,39 @@ func AddStudentPriorityService(db *gorm.DB, studentID, groupID uint, slotID int,
 	return db.Create(&entry).Error
 }
 
-
 func DeleteStudentPriorityService(db *gorm.DB, studentID, priorityID uint) error {
-	var target models.StudentPriorityList
-
-	// Find the item first to extract its SlotID before deleting
-	if err := db.Where("id = ? AND student_id = ?", priorityID, studentID).First(&target).Error; err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return errors.New("priority item not found")
+	return db.Transaction(func(tx *gorm.DB) error {
+		var target models.StudentPriorityList
+		if err := tx.
+			Where("id = ? AND student_id = ?", priorityID, studentID).
+			First(&target).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return errors.New("priority item not found")
+			}
+			return err
 		}
-		return err
-	}
 
-	slotID := target.SlotID
+		if err := tx.Delete(&target).Error; err != nil {
+			return err
+		}
 
-	// Delete the item
-	if err := db.Delete(&target).Error; err != nil {
-		return err
-	}
+		var remaining []models.StudentPriorityList
+		if err := tx.
+			Where("student_id = ? AND slot_id = ? AND subject_type = ?", studentID, target.SlotID, target.SubjectType).
+			Order("priority ASC, id ASC").
+			Find(&remaining).Error; err != nil {
+			return err
+		}
 
-	// Fetch remaining items ONLY in the affected slot and fix sequence numbers (1, 2...)
-	var remaining []models.StudentPriorityList
-	db.Where("student_id = ? AND slot_id = ?", studentID, slotID).Order("priority asc").Find(&remaining)
+		for i := range remaining {
+			if err := tx.Model(&remaining[i]).
+				Update("priority", int16(i+1)).Error; err != nil {
+				return err
+			}
+		}
 
-	// Reorder smoothly so there are no gaps
-	for i, item := range remaining {
-		db.Model(&item).Update("priority", int16(i+1))
-	}
-
-	return nil
+		return nil
+	})
 }
 
 func GetStudentSubjectAllowanceService(app *config.AppData, studentID uint) (int, models.StudentSubjectAllowance, error) {
