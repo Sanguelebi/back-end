@@ -942,14 +942,11 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "allowance": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/models.StudentSubjectAllowance"
-                    }
+                    "$ref": "#/definitions/models.StudentSubjectAllowance"
                 },
                 "message": {
                     "type": "string",
-                    "example": "Allowance Fetched Succesfully!"
+                    "example": "Allowance fetched succesfully."
                 }
             }
         },

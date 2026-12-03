@@ -152,11 +152,9 @@ definitions:
   models.JsonSubjectAllowanceResponse:
     properties:
       allowance:
-        items:
-          $ref: '#/definitions/models.StudentSubjectAllowance'
-        type: array
+        $ref: '#/definitions/models.StudentSubjectAllowance'
       message:
-        example: Allowance Fetched Succesfully!
+        example: Allowance fetched succesfully.
         type: string
     type: object
   models.JsonSuccesfulResponse:

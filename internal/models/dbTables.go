@@ -143,8 +143,8 @@ type Users struct {
 	PhoneNumber   string         `gorm:"type:varchar(255);not null" json:"phone_number"`
 	PhotoUrl      string         `gorm:"type:text;not null" json:"photo_url"`
 	StudentStatus *StudentStatus `gorm:"type:smallint" json:"student_status" swaggertype:"string" example:"active"`
-    FacultyID     *uint          `gorm:"type:integer" json:"faculty_id" example:"1"`
-    Faculty       *Faculty       `gorm:"foreignKey:FacultyID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT;" json:"-"`
+	FacultyID     *uint          `gorm:"type:integer" json:"faculty_id" example:"1"`
+	Faculty       *Faculty       `gorm:"foreignKey:FacultyID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT;" json:"-"`
 }
 
 type Subject struct {
@@ -362,8 +362,8 @@ type StudentPriorityList struct {
 	SubjectGroup   SubjectGroup `gorm:"foreignKey:SubjectGroupId;constraint:OnUpdate:CASCADE,OnDelete:CASCADE;" json:"-"`
 	StudentId      uint         `gorm:"type:integer;not null" json:"student_id" example:"2"`
 	Student        Users        `gorm:"foreignKey:StudentId;constraint:OnUpdate:CASCADE,OnDelete:CASCADE;" json:"-"`
-	Confirm 	   bool 		`gorm:"type:boolean;default:false" json:"confirm" example:"false"`
-	SubjectType    SubjectType 	`gorm:"type:smallint;not null" json:"subject_type" swaggertype:"string" example:"professional"`
+	Confirm        bool         `gorm:"type:boolean;default:false" json:"confirm" example:"false"`
+	SubjectType    SubjectType  `gorm:"type:smallint;not null" json:"subject_type" swaggertype:"string" example:"professional"`
 }
 
 type LecturerRating struct {

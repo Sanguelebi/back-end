@@ -501,22 +501,25 @@ func SeedDatabase(db *gorm.DB) error {
 			}
 		}
 
-		// ======== 5. Seed Choosable Subjects (All 80 Subjects) ========
+		// ======== 5. Seed Choosable Subjects ========
+		profCounter := 0
+
 		for i, subj := range subjects {
-			subjType := models.SubjectProfessional
-			if (i+1)%5 == 0 {
+			var subjType models.SubjectType
+			var fromSem, toSem models.Semester
+
+			// Every 5th subject in a faculty (4 per faculty) + 1 extra = ~5 free subjects available
+			if (i+1)%5 == 0 || i%20 == 13 {
 				subjType = models.SubjectFree
-			}
-
-			idxInFaculty := i % 20
-			band := idxInFaculty / 5
-
-			fromSem := models.Semester(band*2 + 1)
-			toSem := fromSem + 2
-
-			if band == 3 {
-				fromSem = 6
-				toSem = 8
+				fromSem = 1
+				toSem = 8 // Available across all semesters so g.beridze sees 5 free choices
+			} else {
+				subjType = models.SubjectProfessional
+				// Assign 3 professional subjects per semester (1 through 8)
+				sem := models.Semester((profCounter/3)%8 + 1)
+				fromSem = sem
+				toSem = sem
+				profCounter++
 			}
 
 			cs := models.ChoosableSubjects{
@@ -526,6 +529,7 @@ func SeedDatabase(db *gorm.DB) error {
 				FromSemester: fromSem,
 				ToSemester:   toSem,
 			}
+
 			if err := tx.FirstOrCreate(&cs, models.ChoosableSubjects{
 				FacultyID: cs.FacultyID,
 				SubjectID: cs.SubjectID,
@@ -620,7 +624,7 @@ func SeedDatabase(db *gorm.DB) error {
 			{Priority: 1, SubjectGroupId: subjectGroups[0].ID, SlotID: 1, SubjectType: models.SubjectFree, StudentId: users[1].ID}, 
 			{Priority: 2, SubjectGroupId: subjectGroups[2].ID, SlotID: 1, SubjectType: models.SubjectFree, StudentId: users[1].ID}, 
 			// Slot 2: Professional Subjects
-			{Priority: 1, SubjectGroupId: subjectGroups[4].ID, SlotID: 2, SubjectType: models.SubjectProfessional, StudentId: users[1].ID}, 
+			{Priority: 1, SubjectGroupId: subjectGroups[4].ID, SlotID: 1, SubjectType: models.SubjectProfessional, StudentId: users[1].ID}, 
 
 			// Student: n.kapanadze (users[2] - Law)
 			// Slot 1: Professional Subjects
@@ -749,8 +753,15 @@ func SeedDatabase(db *gorm.DB) error {
 			}
 
 			for sem := models.Semester(1); sem <= 8; sem++ {
+				// Default allowances for other students
 				profAllowance := int(1 + (sem % 2))
 				freeAllowance := int(2 - (sem % 2))
+
+				// Specific override for g.beridze@university.edu (1 Professional, 2 Free)
+				if user.Email == "g.beridze@university.edu" {
+					profAllowance = 1
+					freeAllowance = 2
+				}
 
 				allowance := models.StudentSubjectAllowance{
 					StudentId:                    user.ID,
