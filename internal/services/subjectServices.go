@@ -56,31 +56,37 @@ func AddPrerequisiteService(app *config.AppData, prerequisiteOf, prerequisiteId,
 	// Prerequisite per subject must be unique.
 	// This means that there shouldn't be any duplicate prerequisites in different buckets.
 
+	if prerequisiteId == prerequisiteOf {
+		return http.StatusBadRequest, errors.New("A subject can't be it's own prerequisite.")
+	}
+
 	var count int64
 	query := app.DB.Model(&models.SubjectPrerequisite{})
 	err := query.
-		First(
-			"subject_prerequisite_id = ? AND subject_id = ? AND bucket_id = ?", 
-			prerequisiteId, 
-			prerequisiteOf, 
+		Where(
+			"subject_prerequisite_id = ? AND subject_id = ? AND bucket_id = ?",
+			prerequisiteId,
+			prerequisiteOf,
 			whichBucket,
 		).Count(&count).Error
-	
+
 	if err != nil {
 		return http.StatusInternalServerError, err
 	}
-	if (count > 0) {
+	if count > 0 {
 		// The prerequisite already exists.
-		return http.StatusBadRequest, err
+		return http.StatusBadRequest, errors.New("Prerequisite already exists.")
 	}
 
-	query.Create(&models.SubjectPrerequisite{
-		SubjectId: prerequisiteOf, 
-		SubjectPrerequisiteId: prerequisiteId, 
-		BucketId: whichBucket,
-	})
-	
-	return http.StatusCreated, nil;
+	if err := query.Create(&models.SubjectPrerequisite{
+		SubjectId:             prerequisiteOf,
+		SubjectPrerequisiteId: prerequisiteId,
+		BucketId:              whichBucket,
+	}).Error; err != nil {
+		return http.StatusInternalServerError, err
+	}
+
+	return http.StatusCreated, nil
 }
 
 func EditPrerequisiteService(app *config.AppData, prerequisiteOf, prerequisiteId uint, newBucket, newPrerequisiteOf *uint) (int, error) {
@@ -90,16 +96,16 @@ func EditPrerequisiteService(app *config.AppData, prerequisiteOf, prerequisiteId
 	err := app.DB.Transaction(func(tx *gorm.DB) error {
 		// We need to pick an exact subject and it's prerequisite. Since they are unique,
 		// we don't need to look for in which bucket is it located in.
-		
+
 		var prerequisiteColumn models.SubjectPrerequisite
 		query := tx.Model(&models.SubjectPrerequisite{}).
 			First(&prerequisiteColumn,
-				"subject_prerequisite_id = ? AND subject_id = ?", 
-				prerequisiteId, 
+				"subject_prerequisite_id = ? AND subject_id = ?",
+				prerequisiteId,
 				prerequisiteOf,
 			)
 		err := query.Error
-		
+
 		if err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				statusCode = http.StatusNotFound
@@ -108,59 +114,82 @@ func EditPrerequisiteService(app *config.AppData, prerequisiteOf, prerequisiteId
 			statusCode = http.StatusInternalServerError
 			return err
 		}
-	
-		if (newBucket != nil) {
+
+		if (newBucket != nil && newPrerequisiteOf != nil) || (newBucket == nil && newPrerequisiteOf == nil) {
+			// If both of them are nil, or both of them are not nil,
+			// what the hell are you even doing anyway, come on.
+
+			// You must be doing something completely wrong in your life if
+			// you decide to do this. Be better and get a life.
+			statusCode = http.StatusBadRequest
+			return errors.New("Only one of them can be null or not null.")
+		} else if newBucket != nil {
 			// If we have a newBucket passed in, then let's switch which bucket it is in.
 			// We don't need to run any additional checks, as we know that prerequisites
 			// are always identical.
-	
+
 			// Since we don't use any ID primary key, we need to use
 			// .Updates() with an explicit .Where()
-			err = query.
-				Updates(map[string]any{
-					"bucket_id": newBucket,
-				}).Error
-	
+			err = tx.Model(&models.SubjectPrerequisite{}).
+				Where(
+					"subject_prerequisite_id = ? AND subject_id = ?",
+					prerequisiteId,
+					prerequisiteOf,
+				).
+				Update("bucket_id", *newBucket).Error
 			if err != nil {
 				statusCode = http.StatusInternalServerError
 				return err
 			}
-			
 			return nil
-		} else if (newPrerequisiteOf != nil) {
+		} else if newPrerequisiteOf != nil {
 			// This is a scenario where only newPrerequisiteOf is passed in.
 			// This means that we must move it from one subjectID to another.
-	
+
+			// First off, let's check if it's even worth moving
+			// this prerequisite from one SubjectID to Another.
+			var count int64
+			err := tx.Model(&models.SubjectPrerequisite{}).
+				Where(
+					"subject_prerequisite_id = ? AND subject_id = ?",
+					prerequisiteId,
+					newPrerequisiteOf,
+				).Count(&count).Error
+
+			if err != nil {
+				statusCode = http.StatusInternalServerError
+				return err
+			}
+			if count > 0 {
+				statusCode = http.StatusBadRequest
+				return errors.New("This prerequisite exists in the new Subject ID.")
+			}
+
 			// We could directly mutate prerequisiteColumn, but we won't,
 			// to not only stay safe, but also because we will need it to delete the
 			// previous data.
 			newPrerequisiteColumn := &models.SubjectPrerequisite{
-				SubjectId: *newPrerequisiteOf,
+				SubjectId:             *newPrerequisiteOf,
 				SubjectPrerequisiteId: prerequisiteColumn.SubjectPrerequisiteId,
-				BucketId: prerequisiteColumn.BucketId,
+				BucketId:              prerequisiteColumn.BucketId,
 			}
-	
+
 			err = query.Delete(&prerequisiteColumn).Error
 			if err != nil {
 				statusCode = http.StatusInternalServerError
 				return err
 			}
-	
+
 			err = query.Create(&newPrerequisiteColumn).Error
 			if err != nil {
 				statusCode = http.StatusInternalServerError
 				return err
 			}
-	
+
 			return nil
 		} else {
-			// If both of them are nil, or both of them are not nil,
-			// what the hell are you even doing anyway, come on.
-	
-			// You must be doing something completely wrong in your life if
-			// you decide to do this. Be better and get a life.
 			statusCode = http.StatusBadRequest
-			return errors.New("Only one of them can be null or not null.")
+			return errors.New("Something went wrong.")
 		}
 	})
 
@@ -174,12 +203,12 @@ func DeletePrerequisiteService(app *config.AppData, prerequisiteOf, prerequisite
 	var prerequisiteColumn models.SubjectPrerequisite
 	query := app.DB.Model(&models.SubjectPrerequisite{}).
 		First(&prerequisiteColumn,
-			"subject_prerequisite_id = ? AND subject_id = ?", 
-			prerequisiteId, 
-			prerequisiteOf, 
+			"subject_prerequisite_id = ? AND subject_id = ?",
+			prerequisiteId,
+			prerequisiteOf,
 		)
 	err := query.Error
-	
+
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return http.StatusNotFound, fmt.Errorf("Prerequisite with this ID does not exist.")
@@ -191,6 +220,6 @@ func DeletePrerequisiteService(app *config.AppData, prerequisiteOf, prerequisite
 	if err != nil {
 		return http.StatusInternalServerError, err
 	}
-	
+
 	return http.StatusOK, nil
 }
