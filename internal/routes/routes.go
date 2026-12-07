@@ -38,6 +38,8 @@ func SetupRouter(app *config.AppData) *gin.Engine {
 			})
 		})
 
+		// === Admin ===
+
 		api.GET("/users",
 			middleware.RequireAuth(app.JWTSecret),
 			middleware.AdminOnly(),
@@ -59,18 +61,39 @@ func SetupRouter(app *config.AppData) *gin.Engine {
 			handlers.DeleteUserHandler(app),
 		)
 
-		api.GET("/subjects", handlers.GetAllSubjectsHandler(app.DB))
-		api.GET("/faculties", handlers.GetFacultiesHandler(app))
+		// === Coordinator ===
 
-		api.GET("/student/choosable-subjects", 
-			middleware.RequireAuth(app.JWTSecret), 
+		api.GET("/coordinator/student-priorities",
+			middleware.RequireAuth(app.JWTSecret),
+			middleware.CoordinatorOnly(),
+			handlers.GetCoordinatorStudentPrioritiesHandler(app),
+		)
+		api.POST("/coordinator/confirm-subject",
+			middleware.RequireAuth(app.JWTSecret),
+			middleware.CoordinatorOnly(),
+			handlers.CoordinatorConfirmSubjectHandler(app),
+		)
+
+		// === Manager ===
+
+		api.GET("/manager/subject-student-overview",
+			middleware.RequireAuth(app.JWTSecret),
+			middleware.ManagerOnly(),
+			handlers.GetSubjectStudentOverviewHandler(app),
+		)
+
+		// === Student ===
+
+		api.GET("/student/choosable-subjects",
+			middleware.RequireAuth(app.JWTSecret),
 			handlers.GetStudentChoosableSubjectsHandler(app),
 		)
+
 		api.GET("/student/subject-allowance",
-			middleware.RequireAuth(app.JWTSecret), 
+			middleware.RequireAuth(app.JWTSecret),
 			handlers.GetStudentSubjectAllowanceHandler(app),
 		)
-		
+
 		api.GET("/priority",
 			middleware.RequireAuth(app.JWTSecret),
 			handlers.GetStudentPrioritiesHandler(app.DB),
@@ -84,22 +107,30 @@ func SetupRouter(app *config.AppData) *gin.Engine {
 			handlers.DeleteStudentPriorityHandler(app.DB),
 		)
 
-		api.GET("/manager/subject-student-overview", 
+		// === Everyone BUT students ===
+
+		api.POST("/prerequisite",
 			middleware.RequireAuth(app.JWTSecret),
-			middleware.ManagerOnly(),
-			handlers.GetSubjectStudentOverviewHandler(app),
+			middleware.EveryoneButStudent(),
+			handlers.AddPrerequisiteHandler(app),
 		)
 
-		api.GET("/coordinator/student-priorities",
+		api.PATCH("/prerequisite",
 			middleware.RequireAuth(app.JWTSecret),
-			middleware.CoordinatorOnly(),
-			handlers.GetCoordinatorStudentPrioritiesHandler(app),
+			middleware.EveryoneButStudent(),
+			handlers.EditPrerequisiteHandler(app),
 		)
-		api.POST("/coordinator/confirm-subject", 
+
+		api.DELETE("/prerequisite",
 			middleware.RequireAuth(app.JWTSecret),
-			middleware.CoordinatorOnly(),
-			handlers.CoordinatorConfirmSubjectHandler(app),
+			middleware.EveryoneButStudent(),
+			handlers.DeletePrerequisiteHandler(app),
 		)
+
+		// === Everyone ===
+
+		api.GET("/subjects", handlers.GetAllSubjectsHandler(app.DB))
+		api.GET("/faculties", handlers.GetFacultiesHandler(app))
 
 		api.POST("/login", handlers.LoginHandler(app))
 		api.POST("/logout", handlers.LogoutHandler(app))
