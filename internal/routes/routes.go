@@ -109,6 +109,24 @@ func SetupRouter(app *config.AppData) *gin.Engine {
 
 		// === Everyone BUT students ===
 
+		api.POST("/student/choosable-subjects",
+			middleware.RequireAuth(app.JWTSecret),
+			middleware.EveryoneButStudent(),
+			handlers.AddStudentChoosableSubjectHandler(app),
+		)
+
+		api.PATCH("/student/choosable-subjects",
+			middleware.RequireAuth(app.JWTSecret),
+			middleware.EveryoneButStudent(),
+			handlers.EditStudentChoosableSubjectHandler(app),
+		)
+
+		api.DELETE("/student/choosable-subjects",
+			middleware.RequireAuth(app.JWTSecret),
+			middleware.EveryoneButStudent(),
+			handlers.DeleteStudentChoosableSubjectHandler(app),
+		)
+
 		api.POST("/prerequisite",
 			middleware.RequireAuth(app.JWTSecret),
 			middleware.EveryoneButStudent(),

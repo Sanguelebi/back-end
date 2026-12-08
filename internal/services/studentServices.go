@@ -11,14 +11,14 @@ import (
 )
 
 func GetStudentPrioritiesService(db *gorm.DB, studentID uint) ([]models.StudentPriorityList, error) {
-    var priorities []models.StudentPriorityList
+	var priorities []models.StudentPriorityList
 
-    err := db.Preload("SubjectGroup").
-        Where("student_id = ?", studentID).
-        Order("slot_id ASC, priority ASC").
-        Find(&priorities).Error
+	err := db.Preload("SubjectGroup").
+		Where("student_id = ?", studentID).
+		Order("slot_id ASC, priority ASC").
+		Find(&priorities).Error
 
-    return priorities, err
+	return priorities, err
 }
 
 func AddStudentPriorityService(db *gorm.DB, studentID, groupID uint, slotID int, subjectType models.SubjectType) error {
@@ -172,42 +172,217 @@ func GetStudentChoosableSubjectsService(app *config.AppData, studentID uint, sub
 	return http.StatusOK, response, nil
 }
 
+func AddStudentChoosableSubjectService(
+	app *config.AppData,
+	req models.AddChoosableSubjectRequest,
+) (int, *uint, error) {
+	// If the subject even exists in the Subjects table, we are good.
+	var subject models.Subject
+	err := app.DB.First(&subject, "id = ?", &req.SubjectID).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return http.StatusNotFound, nil, errors.New("Subject with this ID not found.")
+	}
+	if err != nil {
+		return http.StatusInternalServerError, nil, err
+	}
+
+	// If the faculty exists in the Faculty table, we are good.
+	var faculty models.Faculty
+	err = app.DB.First(&faculty, "id = ?", &req.FacultyID).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return http.StatusNotFound, nil,
+			errors.New("Faculty with this ID not found.")
+	}
+	if err != nil {
+		return http.StatusInternalServerError, nil, err
+	}
+
+	// Reject a subjectID and facultyID that are in ChoosableSubjects already.
+	var count int64
+	err = app.DB.Model(&models.ChoosableSubjects{}).
+		Where("faculty_id = ? AND subject_id = ?",
+			req.FacultyID,
+			req.SubjectID,
+		).Count(&count).Error
+	if err != nil {
+		return http.StatusInternalServerError, nil, err
+	}
+	if count > 0 {
+		return http.StatusBadRequest, nil,
+			errors.New("The subject for this faculty already exists.")
+	}
+
+	// We can safely create one.
+	choosableSubject := &models.ChoosableSubjects{
+		FacultyID:    req.FacultyID,
+		SubjectID:    req.SubjectID,
+		SubjectType:  models.SubjectType(req.SubjectType),
+		FromSemester: req.FromSemester,
+		ToSemester:   req.ToSemester,
+	}
+	if err := app.DB.Create(choosableSubject).Error; err != nil {
+		return http.StatusInternalServerError, nil, err
+	}
+	return http.StatusCreated, &choosableSubject.ID, nil
+}
+
+func EditStudentChoosableSubjectService(
+	app *config.AppData,
+	choosableSubjectID uint,
+	req models.EditChoosableSubjectRequest,
+) (int, error) {
+	// Check if the choosable subject with this ID exists or not.
+	var choosableSubject models.ChoosableSubjects
+	err := app.DB.First(&choosableSubject, "id = ?", choosableSubjectID).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return http.StatusNotFound,
+			errors.New("Choosable subject with this ID not found.")
+	}
+	if err != nil {
+		return http.StatusInternalServerError, err
+	}
+
+	updates := map[string]any{}
+
+	if req.FacultyID != nil {
+		updates["faculty_id"] = *req.FacultyID
+
+		var faculty models.Faculty
+		err := app.DB.First(&faculty, "id = ?", *req.FacultyID).Error
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return http.StatusNotFound,
+				errors.New("Faculty with this ID not found.")
+		}
+		if err != nil {
+			return http.StatusInternalServerError, err
+		}
+	}
+	if req.SubjectID != nil {
+		updates["subject_id"] = *req.SubjectID
+
+		var subject models.Subject
+		err := app.DB.First(&subject, "id = ?", *req.SubjectID).Error
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return http.StatusNotFound, errors.New("Subject with this ID not found.")
+		}
+		if err != nil {
+			return http.StatusInternalServerError, err
+		}
+	}
+	if req.SubjectType != nil {
+		updates["subject_type"] = *req.SubjectType
+	}
+	if req.FromSemester != nil {
+		updates["from_semester"] = *req.FromSemester
+	}
+	if req.ToSemester != nil {
+		updates["to_semester"] = *req.ToSemester
+	}
+
+	if len(updates) == 0 {
+		return http.StatusBadRequest, errors.New("No fields provided to update.")
+	}
+
+	// Check the resulting faculty/subject pair, excluding this row.
+	facultyID := choosableSubject.FacultyID
+	subjectID := choosableSubject.SubjectID
+	if req.FacultyID != nil {
+		facultyID = *req.FacultyID
+	}
+	if req.SubjectID != nil {
+		subjectID = *req.SubjectID
+	}
+
+	var count int64
+	err = app.DB.Model(&models.ChoosableSubjects{}).
+		Where(
+			"faculty_id = ? AND subject_id = ? AND id <> ?",
+			facultyID,
+			subjectID,
+			choosableSubjectID,
+		).
+		Count(&count).Error
+	if err != nil {
+		return http.StatusInternalServerError, err
+	}
+	if count > 0 {
+		return http.StatusConflict, errors.New("The subject for this faculty already exists.")
+	}
+
+	result := app.DB.Model(&models.ChoosableSubjects{}).
+		Where("id = ?", choosableSubjectID).
+		Updates(updates)
+	if result.Error != nil {
+		return http.StatusInternalServerError, result.Error
+	}
+	if result.RowsAffected == 0 {
+		return http.StatusNotFound, errors.New("Choosable subject with this ID not found.")
+	}
+
+	return http.StatusOK, nil
+}
+
+func DeleteStudentChoosableSubjectService(
+	app *config.AppData,
+	choosableSubjectID uint,
+) (int, error) {
+	// Check if the choosable subject with this ID exists or not.
+	var choosableSubject models.ChoosableSubjects
+	err := app.DB.First(&choosableSubject, "id = ?", choosableSubjectID).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return http.StatusNotFound,
+			errors.New("Choosable subject with this ID not found.")
+	}
+	if err != nil {
+		return http.StatusInternalServerError, err
+	}
+
+	result := app.DB.Delete(&choosableSubject)
+	if result.Error != nil {
+		return http.StatusInternalServerError, result.Error
+	}
+	if result.RowsAffected == 0 {
+		return http.StatusNotFound, errors.New("Choosable subject with this ID not found.")
+	}
+	return http.StatusOK, nil
+}
+
 // --- HELPER FUNCTIONS ---
 
 func calculateCurrentSemester(db *gorm.DB, studentID uint) (models.Semester, error) {
-    // Find the highest semester number the student has ever enrolled in
-    var maxSemester models.Semester
-    err := db.Model(&models.EnrollmentTable{}).
-        Where("student_id = ?", studentID).
-        Select("COALESCE(MAX(semester), 0)").
-        Scan(&maxSemester).Error
+	// Find the highest semester number the student has ever enrolled in
+	var maxSemester models.Semester
+	err := db.Model(&models.EnrollmentTable{}).
+		Where("student_id = ?", studentID).
+		Select("COALESCE(MAX(semester), 0)").
+		Scan(&maxSemester).Error
 
-    if err != nil {
-        return 0, err
-    }
+	if err != nil {
+		return 0, err
+	}
 
-    // Freshman with 0 enrollment records defaults to Semester 1
-    if maxSemester == 0 {
-        return 1, nil
-    }
+	// Freshman with 0 enrollment records defaults to Semester 1
+	if maxSemester == 0 {
+		return 1, nil
+	}
 
-    // Check if the student still has ANY active (in-progress) subjects in that semester
-    var activeCount int64
-    err = db.Model(&models.EnrollmentTable{}).
-        Where("student_id = ? AND semester = ? AND status = ?", studentID, maxSemester, models.StatusActive).
-        Count(&activeCount).Error
+	// Check if the student still has ANY active (in-progress) subjects in that semester
+	var activeCount int64
+	err = db.Model(&models.EnrollmentTable{}).
+		Where("student_id = ? AND semester = ? AND status = ?", studentID, maxSemester, models.StatusActive).
+		Count(&activeCount).Error
 
-    if err != nil {
-        return 0, err
-    }
+	if err != nil {
+		return 0, err
+	}
 
-    // If they still have active classes, they are currently in that semester
-    if activeCount > 0 {
-        return maxSemester, nil
-    }
+	// If they still have active classes, they are currently in that semester
+	if activeCount > 0 {
+		return maxSemester, nil
+	}
 
-    // If all classes in that semester are finished (Passed or Failed), they advance to the next semester
-    return maxSemester + 1, nil
+	// If all classes in that semester are finished (Passed or Failed), they advance to the next semester
+	return maxSemester + 1, nil
 }
 
 func getPassedSubjects(db *gorm.DB, studentID uint) (map[uint]bool, error) {

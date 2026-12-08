@@ -413,7 +413,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "student"
+                    "choosable subjects"
                 ],
                 "summary": "Get choosable subjects for a student",
                 "parameters": [
@@ -447,6 +447,166 @@ const docTemplate = `{
                     },
                     "403": {
                         "description": "Error returned will be: 'Unauthorized from access.'",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/student/choosable-subjects": {
+            "post": {
+                "description": "Adds a subject to a faculty's choosable subjects. The response message includes the created ID.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "choosable subjects"
+                ],
+                "summary": "Add a choosable subject",
+                "parameters": [
+                    {
+                        "description": "Choosable subject data",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/models.AddChoosableSubjectRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonSuccesfulResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid payload or subject already exists for this faculty",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Subject or faculty not found",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "description": "Deletes the specified choosable subject. Provide its ID as a query parameter.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "choosable subjects"
+                ],
+                "summary": "Delete a choosable subject",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Choosable subject ID",
+                        "name": "id",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonSuccesfulResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Missing or invalid ID",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Choosable subject not found",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "description": "Updates exactly one field on a choosable subject. Include the ID as a query parameter and provide exactly one editable field in the JSON body; other fields may be omitted.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "choosable subjects"
+                ],
+                "summary": "Edit a choosable subject",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Choosable subject ID",
+                        "name": "id",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "description": "Provide exactly one field to update",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/models.EditChoosableSubjectRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonSuccesfulResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Missing or invalid ID, invalid payload, or not exactly one update field provided",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Choosable subject, faculty, or subject not found",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Subject already exists for this faculty",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
                         "schema": {
                             "$ref": "#/definitions/models.JsonErrorResponse"
                         }
@@ -895,6 +1055,26 @@ const docTemplate = `{
         }
     },
     "definitions": {
+        "models.AddChoosableSubjectRequest": {
+            "type": "object",
+            "properties": {
+                "faculty_id": {
+                    "type": "integer"
+                },
+                "from_semester": {
+                    "type": "integer"
+                },
+                "subject_id": {
+                    "type": "integer"
+                },
+                "subject_type": {
+                    "type": "integer"
+                },
+                "to_semester": {
+                    "type": "integer"
+                }
+            }
+        },
         "models.AddSubjectPrerequisiteRequest": {
             "type": "object",
             "properties": {
@@ -930,6 +1110,26 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "subject_id": {
+                    "type": "integer"
+                }
+            }
+        },
+        "models.EditChoosableSubjectRequest": {
+            "type": "object",
+            "properties": {
+                "faculty_id": {
+                    "type": "integer"
+                },
+                "from_semester": {
+                    "type": "integer"
+                },
+                "subject_id": {
+                    "type": "integer"
+                },
+                "subject_type": {
+                    "type": "integer"
+                },
+                "to_semester": {
                     "type": "integer"
                 }
             }
