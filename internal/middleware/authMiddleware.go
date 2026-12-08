@@ -87,3 +87,14 @@ func CoordinatorOnly() gin.HandlerFunc {
 	}
 }
 
+func EveryoneButStudent() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		userRole := c.Keys["userRole"]
+		if userRole == models.RoleStudent.String() {
+			c.JSON(http.StatusForbidden, gin.H{"error": "Not allowed to access the endpoint."})
+			c.Abort()
+			return
+		}
+		c.Next()
+	}
+}

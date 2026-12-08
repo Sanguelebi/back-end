@@ -1,5 +1,14 @@
 basePath: /api
 definitions:
+  models.AddSubjectPrerequisiteRequest:
+    properties:
+      bucket_id:
+        type: integer
+      prerequisite_id:
+        type: integer
+      subject_id:
+        type: integer
+    type: object
   models.ChoosableSubjectResponse:
     properties:
       subjectData:
@@ -8,6 +17,24 @@ definitions:
         items:
           $ref: '#/definitions/models.SubjectGroup'
         type: array
+    type: object
+  models.DeleteSubjectPrerequisiteRequest:
+    properties:
+      prerequisite_id:
+        type: integer
+      subject_id:
+        type: integer
+    type: object
+  models.EditSubjectPrerequisiteRequest:
+    properties:
+      new_bucket_id:
+        type: integer
+      new_subject_id:
+        type: integer
+      prerequisite_id:
+        type: integer
+      subject_id:
+        type: integer
     type: object
   models.EditUserRequest:
     properties:
@@ -748,6 +775,117 @@ paths:
           schema:
             $ref: '#/definitions/models.JsonErrorResponse'
       summary: Get all subjects
+      tags:
+      - subjects
+  /api/subjects/prerequisites:
+    delete:
+      consumes:
+      - application/json
+      description: Removes a prerequisite from a subject.
+      parameters:
+      - description: Prerequisite identifiers
+        in: body
+        name: prerequisiteRequest
+        required: true
+        schema:
+          $ref: '#/definitions/models.DeleteSubjectPrerequisiteRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.JsonSuccesfulResponse'
+        "401":
+          description: Error returned will be 'Unauthorized from access.'
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "404":
+          description: Prerequisite does not exist
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Delete a prerequisite
+      tags:
+      - subjects
+    patch:
+      consumes:
+      - application/json
+      description: Changes a prerequisite's bucket or moves it to another subject.
+      parameters:
+      - description: 'Provide exactly one update field: new_bucket_id OR new_prerequisite_id'
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/models.EditSubjectPrerequisiteRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.JsonSuccesfulResponse'
+        "400":
+          description: Invalid request or prerequisite already exists for the destination
+            subject
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "401":
+          description: Error returned will be 'Unauthorized from access.'
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "404":
+          description: Prerequisite does not exist
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Edit a prerequisite
+      tags:
+      - subjects
+    post:
+      consumes:
+      - application/json
+      description: Adds a prerequisite subject to a subject.
+      parameters:
+      - description: Prerequisite data
+        in: body
+        name: prerequisiteRequest
+        required: true
+        schema:
+          $ref: '#/definitions/models.AddSubjectPrerequisiteRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/models.JsonSuccesfulResponse'
+        "400":
+          description: Invalid request or prerequisite already exists
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "401":
+          description: Error returned will be 'Unauthorized from access.'
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Add a prerequisite
       tags:
       - subjects
   /api/user:

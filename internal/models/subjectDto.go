@@ -1,9 +1,9 @@
 package models
 
 type PriorityRequest struct {
-	SubjectGroupID uint               `json:"subject_group_id" example:"2"`
-	SlotID         int                `json:"slot_id" example:"1"`
-	SubjectType    SubjectType 		  `json:"subject_type" swaggertype:"string" example:"free"`
+	SubjectGroupID uint        `json:"subject_group_id" example:"2"`
+	SlotID         int         `json:"slot_id" example:"1"`
+	SubjectType    SubjectType `json:"subject_type" swaggertype:"string" example:"free"`
 }
 
 type ChoosableSubjectResponse struct {
@@ -20,6 +20,24 @@ type SubjectGroupOverview struct {
 }
 
 type SubjectStudentOverviewResponse struct {
-	Subject       Subject         `json:"subject"`
+	Subject       Subject                `json:"subject"`
 	SubjectGroups []SubjectGroupOverview `json:"subject_groups"`
+}
+
+type AddSubjectPrerequisiteRequest struct {
+	SubjectID      uint `json:"subject_id"`
+	PrerequisiteID uint `json:"prerequisite_id"`
+	BucketID       uint `json:"bucket_id"`
+}
+
+type EditSubjectPrerequisiteRequest struct {
+	SubjectID      uint  `json:"subject_id"`
+	PrerequisiteID uint  `json:"prerequisite_id"`
+	NewBucketID    *uint `json:"new_bucket_id"`
+	NewSubjectID   *uint `json:"new_subject_id"`
+}
+
+type DeleteSubjectPrerequisiteRequest struct {
+	SubjectID      uint `json:"subject_id"`
+	PrerequisiteID uint `json:"prerequisite_id"`
 }

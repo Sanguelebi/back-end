@@ -27,7 +27,7 @@ type JsonLoginResponse struct {
 
 // ==== CHOOSABLE SUBJECTS ====
 type JsonChoosableSubjectResponse struct {
-	Message string 						`json:"message" example:"Choosable Subjects Fetched Succesfully!"`
+	Message  string                     `json:"message" example:"Choosable Subjects Fetched Succesfully!"`
 	Subjects []ChoosableSubjectResponse `json:"subjects"`
 }
 
@@ -59,7 +59,7 @@ type JsonGetPrioritiesResponse struct {
 
 // ===== MANAGER =====
 type JsonGetSubjectStudentOverviewResponse struct {
-	Message    string                `json:"message" example:"Overview list fetched succesfully!"`
+	Message  string                         `json:"message" example:"Overview list fetched succesfully!"`
 	Overview SubjectStudentOverviewResponse `json:"overview"`
 }
 

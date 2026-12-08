@@ -4,6 +4,8 @@ import (
 	"net/http"
 	"strconv"
 
+	"course-selection-platform/config"
+	"course-selection-platform/internal/models"
 	"course-selection-platform/internal/services"
 
 	"github.com/gin-gonic/gin"
@@ -32,5 +34,74 @@ func GetAllSubjectsHandler(db *gorm.DB) gin.HandlerFunc {
 		}
 
 		c.JSON(http.StatusOK, gin.H{"message": "Got subjects succesfully!", "subjects": subjects, "has_more": hasMore})
+	}
+}
+
+func AddPrerequisiteHandler(app *config.AppData) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		var req models.AddSubjectPrerequisiteRequest
+		if err := c.ShouldBindJSON(&req); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid payload."})
+			return
+		}
+
+		status, err := services.AddPrerequisiteService(
+			app,
+			req.SubjectID,
+			req.PrerequisiteID,
+			req.BucketID,
+		)
+		if err != nil {
+			c.JSON(status, gin.H{"error": err.Error()})
+			return
+		}
+
+		c.JSON(status, gin.H{"message": "Prerequisite succesfully added!"})
+	}
+}
+
+func EditPrerequisiteHandler(app *config.AppData) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		var req models.EditSubjectPrerequisiteRequest
+		if err := c.ShouldBindJSON(&req); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid payload."})
+			return
+		}
+
+		status, err := services.EditPrerequisiteService(
+			app,
+			req.SubjectID,
+			req.PrerequisiteID,
+			req.NewBucketID,
+			req.NewSubjectID,
+		)
+		if err != nil {
+			c.JSON(status, gin.H{"error": err.Error()})
+			return
+		}
+
+		c.JSON(status, gin.H{"message": "Prerequisite succesfully edited!"})
+	}
+}
+
+func DeletePrerequisiteHandler(app *config.AppData) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		var req models.DeleteSubjectPrerequisiteRequest
+		if err := c.ShouldBindJSON(&req); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid payload."})
+			return
+		}
+
+		status, err := services.DeletePrerequisiteService(
+			app,
+			req.SubjectID,
+			req.PrerequisiteID,
+		)
+		if err != nil {
+			c.JSON(status, gin.H{"error": err.Error()})
+			return
+		}
+
+		c.JSON(status, gin.H{"message": "Prerequisite succesfully deleted."})
 	}
 }
