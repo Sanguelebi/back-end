@@ -24,6 +24,22 @@ type SubjectStudentOverviewResponse struct {
 	SubjectGroups []SubjectGroupOverview `json:"subject_groups"`
 }
 
+type AddSubjectRequest struct {
+	Name           string  `json:"name" binding:"required,max=255"`
+	Description    string  `json:"description" binding:"required,max=255"`
+	Credit         int32   `json:"credit" binding:"required"`
+	FacultyID      uint    `json:"faculty_id" binding:"required"`
+	SyllabusPdfURL *string `json:"syllabus_pdf_url" binding:"omitempty,url"`
+}
+
+type EditSubjectRequest struct {
+	Name           *string `json:"name" binding:"omitempty,max=255"`
+	Description    *string `json:"description" binding:"omitempty,max=255"`
+	Credit         *int32  `json:"credit" binding:"omitempty"`
+	FacultyID      *uint   `json:"faculty_id" binding:"omitempty"`
+	SyllabusPdfURL *string `json:"syllabus_pdf_url" binding:"omitempty,url"`
+}
+
 type AddChoosableSubjectRequest struct {
 	FacultyID    uint     `json:"faculty_id"`
 	SubjectID    uint     `json:"subject_id"`

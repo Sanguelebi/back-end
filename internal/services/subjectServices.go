@@ -52,6 +52,80 @@ func GetAllSubjectsService(db *gorm.DB, facultyID, name string, page, pageSize i
 	return subjects, hasMore, nil
 }
 
+func AddSubjectService(
+	app *config.AppData,
+	req models.AddSubjectRequest,
+) (int, *uint, error) {
+	subject := &models.Subject{
+		Name:           req.Name,
+		Description:    req.Description,
+		Credit:         req.Credit,
+		FacultyID:      req.FacultyID,
+		SyllabusPdfURL: req.SyllabusPdfURL,
+	}
+	if err := app.DB.Create(subject).Error; err != nil {
+		return http.StatusInternalServerError, nil, err
+	}
+	return http.StatusCreated, &subject.ID, nil
+}
+
+func EditSubjectService(
+	app *config.AppData,
+	subjectID uint,
+	req models.EditSubjectRequest,
+) (int, error) {
+	updates := map[string]interface{}{}
+
+	if req.Name != nil {
+		updates["name"] = *req.Name
+	}
+	if req.Description != nil {
+		updates["description"] = *req.Description
+	}
+	if req.Credit != nil {
+		updates["credit"] = *req.Credit
+	}
+	if req.FacultyID != nil {
+		updates["faculty_id"] = *req.FacultyID
+	}
+	if req.SyllabusPdfURL != nil {
+		updates["syllabus_pdf_url"] = *req.SyllabusPdfURL
+	}
+
+	if len(updates) == 0 {
+		return http.StatusBadRequest, errors.New("no fields to update")
+	}
+
+	result := app.DB.Model(&models.Subject{}).
+		Where("id = ?", subjectID).
+		Updates(updates)
+
+	if result.Error != nil {
+		return http.StatusInternalServerError, result.Error
+	}
+	if result.RowsAffected == 0 {
+		return http.StatusNotFound, errors.New("subject not found")
+	}
+
+	return http.StatusOK, nil
+}
+
+func DeleteSubjectService(
+	app *config.AppData,
+	subjectID uint,
+) (int, error) {
+	result := app.DB.Delete(&models.Subject{}, subjectID)
+
+	if result.Error != nil {
+		return http.StatusInternalServerError, result.Error
+	}
+	if result.RowsAffected == 0 {
+		return http.StatusNotFound, errors.New("Subject not found")
+	}
+
+	return http.StatusOK, nil
+}
+
 func AddPrerequisiteService(app *config.AppData, prerequisiteOf, prerequisiteId, whichBucket uint) (int, error) {
 	// Prerequisite per subject must be unique.
 	// This means that there shouldn't be any duplicate prerequisites in different buckets.
