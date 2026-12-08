@@ -24,6 +24,22 @@ type SubjectStudentOverviewResponse struct {
 	SubjectGroups []SubjectGroupOverview `json:"subject_groups"`
 }
 
+type AddChoosableSubjectRequest struct {
+	FacultyID    uint     `json:"faculty_id"`
+	SubjectID    uint     `json:"subject_id"`
+	SubjectType  uint     `json:"subject_type"`
+	FromSemester Semester `json:"from_semester"`
+	ToSemester   Semester `json:"to_semester"`
+}
+
+type EditChoosableSubjectRequest struct {
+	FacultyID    *uint     `json:"faculty_id"`
+	SubjectID    *uint     `json:"subject_id"`
+	SubjectType  *uint     `json:"subject_type"`
+	FromSemester *Semester `json:"from_semester"`
+	ToSemester   *Semester `json:"to_semester"`
+}
+
 type AddSubjectPrerequisiteRequest struct {
 	SubjectID      uint `json:"subject_id"`
 	PrerequisiteID uint `json:"prerequisite_id"`
