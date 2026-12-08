@@ -371,6 +371,8 @@ type LecturerRating struct {
 	LecturerId uint     `gorm:"type:integer;not null"`
 	Lecturer   Lecturer `gorm:"foreignKey:LecturerId;constraint:OnUpdate:CASCADE,OnDelete:CASCADE;"`
 	Rating     int16    `gorm:"type:integer;not null"`
+	UserID     uint     `gorm:"type:integer"`
+	User       Users    `gorm:"foreignKey:FacultyID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT;" json:"-"`
 }
 
 type Vote int
@@ -395,8 +397,9 @@ type SubjectRecommendation struct {
 	ID        uint    `gorm:"primaryKey;autoIncrement"`
 	SubjectId uint    `gorm:"type:integer;not null"`
 	Subject   Subject `gorm:"foreignKey:SubjectId;constraint:OnUpdate:CASCADE,OnDelete:CASCADE"`
-	UserId    uint    `gorm:"type:integer;not null"`
 	VoteType  Vote    `gorm:"not null"`
+	UserID    uint    `gorm:"type:integer"`
+	User      Users   `gorm:"foreignKey:FacultyID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT;" json:"-"`
 }
 
 type SubjectDifficulty struct {
@@ -404,6 +407,8 @@ type SubjectDifficulty struct {
 	SubjectId       uint    `gorm:"type:integer;not null"`
 	Subject         Subject `gorm:"foreignKey:SubjectId;constraint:OnUpdate:CASCADE,OnDelete:CASCADE"`
 	DifficultyScale int16   `gorm:"type:integer;not null"`
+	UserID          uint    `gorm:"type:integer"`
+	User            Users   `gorm:"foreignKey:FacultyID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT;" json:"-"`
 }
 
 type ActiveRegistration struct {
