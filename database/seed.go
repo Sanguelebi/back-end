@@ -621,27 +621,27 @@ func SeedDatabase(db *gorm.DB) error {
 		priorities := []models.StudentPriorityList{
 			// Student: g.beridze (users[1] - CS)
 			// Slot 1: Free Subjects
-			{Priority: 1, SubjectGroupId: subjectGroups[0].ID, SlotID: 1, SubjectType: models.SubjectFree, StudentId: users[1].ID}, 
-			{Priority: 2, SubjectGroupId: subjectGroups[2].ID, SlotID: 1, SubjectType: models.SubjectFree, StudentId: users[1].ID}, 
+			{Priority: 1, SubjectGroupId: subjectGroups[0].ID, SlotID: 1, SubjectType: models.SubjectFree, StudentId: users[1].ID},
+			{Priority: 2, SubjectGroupId: subjectGroups[2].ID, SlotID: 1, SubjectType: models.SubjectFree, StudentId: users[1].ID},
 			// Slot 2: Professional Subjects
-			{Priority: 1, SubjectGroupId: subjectGroups[4].ID, SlotID: 1, SubjectType: models.SubjectProfessional, StudentId: users[1].ID}, 
+			{Priority: 1, SubjectGroupId: subjectGroups[4].ID, SlotID: 1, SubjectType: models.SubjectProfessional, StudentId: users[1].ID},
 
 			// Student: n.kapanadze (users[2] - Law)
 			// Slot 1: Professional Subjects
-			{Priority: 1, SubjectGroupId: subjectGroups[80].ID, SlotID: 1, SubjectType: models.SubjectProfessional, StudentId: users[2].ID}, 
-			{Priority: 2, SubjectGroupId: subjectGroups[82].ID, SlotID: 1, SubjectType: models.SubjectProfessional, StudentId: users[2].ID}, 
+			{Priority: 1, SubjectGroupId: subjectGroups[80].ID, SlotID: 1, SubjectType: models.SubjectProfessional, StudentId: users[2].ID},
+			{Priority: 2, SubjectGroupId: subjectGroups[82].ID, SlotID: 1, SubjectType: models.SubjectProfessional, StudentId: users[2].ID},
 
 			// Student: d.maisuradze (users[3] - Business)
-			{Priority: 1, SubjectGroupId: subjectGroups[40].ID, SlotID: 1, SubjectType: models.SubjectFree, StudentId: users[3].ID}, 
-			
+			{Priority: 1, SubjectGroupId: subjectGroups[40].ID, SlotID: 1, SubjectType: models.SubjectFree, StudentId: users[3].ID},
+
 			// Student: m.gelashvili (users[4] - Business)
-			{Priority: 1, SubjectGroupId: subjectGroups[60].ID, SlotID: 1, SubjectType: models.SubjectProfessional, StudentId: users[4].ID}, 
+			{Priority: 1, SubjectGroupId: subjectGroups[60].ID, SlotID: 1, SubjectType: models.SubjectProfessional, StudentId: users[4].ID},
 		}
 		for i := range priorities {
 			if err := tx.FirstOrCreate(&priorities[i], models.StudentPriorityList{
 				StudentId:      priorities[i].StudentId,
 				SubjectGroupId: priorities[i].SubjectGroupId,
-				SlotID:         priorities[i].SlotID, 
+				SlotID:         priorities[i].SlotID,
 				// SubjectType is inserted automatically via priorities[i]
 			}).Error; err != nil {
 				return err
@@ -702,15 +702,15 @@ func SeedDatabase(db *gorm.DB) error {
 
 		// ======== 11. Seed Subject Recommendations ========
 		recommendations := []models.SubjectRecommendation{
-			{SubjectId: subjects[0].ID, UserId: users[1].ID, VoteType: models.Like},
-			{SubjectId: subjects[1].ID, UserId: users[1].ID, VoteType: models.Like},
-			{SubjectId: subjects[20].ID, UserId: users[3].ID, VoteType: models.Like},
-			{SubjectId: subjects[40].ID, UserId: users[2].ID, VoteType: models.Like},
+			{SubjectId: subjects[0].ID, UserID: users[1].ID, VoteType: models.Like},
+			{SubjectId: subjects[1].ID, UserID: users[1].ID, VoteType: models.Like},
+			{SubjectId: subjects[20].ID, UserID: users[3].ID, VoteType: models.Like},
+			{SubjectId: subjects[40].ID, UserID: users[2].ID, VoteType: models.Like},
 		}
 		for i := range recommendations {
 			if err := tx.FirstOrCreate(&recommendations[i], models.SubjectRecommendation{
 				SubjectId: recommendations[i].SubjectId,
-				UserId:    recommendations[i].UserId,
+				UserID:    recommendations[i].UserID,
 			}).Error; err != nil {
 				return err
 			}
