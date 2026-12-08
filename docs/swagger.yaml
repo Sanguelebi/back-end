@@ -22,6 +22,26 @@ definitions:
       subject_id:
         type: integer
     type: object
+  models.AddSubjectRequest:
+    properties:
+      credit:
+        type: integer
+      description:
+        maxLength: 255
+        type: string
+      faculty_id:
+        type: integer
+      name:
+        maxLength: 255
+        type: string
+      syllabus_pdf_url:
+        type: string
+    required:
+    - credit
+    - description
+    - faculty_id
+    - name
+    type: object
   models.ChoosableSubjectResponse:
     properties:
       subjectData:
@@ -61,6 +81,21 @@ definitions:
         type: integer
       subject_id:
         type: integer
+    type: object
+  models.EditSubjectRequest:
+    properties:
+      credit:
+        type: integer
+      description:
+        maxLength: 255
+        type: string
+      faculty_id:
+        type: integer
+      name:
+        maxLength: 255
+        type: string
+      syllabus_pdf_url:
+        type: string
     type: object
   models.EditUserRequest:
     properties:
@@ -779,6 +814,8 @@ paths:
           description: Internal Server Error
           schema:
             $ref: '#/definitions/models.JsonErrorResponse'
+      security:
+      - BearerAuth: []
       summary: Delete a choosable subject
       tags:
       - choosable subjects
@@ -824,6 +861,8 @@ paths:
           description: Internal Server Error
           schema:
             $ref: '#/definitions/models.JsonErrorResponse'
+      security:
+      - BearerAuth: []
       summary: Edit a choosable subject
       tags:
       - choosable subjects
@@ -858,6 +897,8 @@ paths:
           description: Internal Server Error
           schema:
             $ref: '#/definitions/models.JsonErrorResponse'
+      security:
+      - BearerAuth: []
       summary: Add a choosable subject
       tags:
       - choosable subjects
@@ -886,6 +927,38 @@ paths:
       tags:
       - student
   /api/subjects:
+    delete:
+      description: Deletes a subject by ID.
+      parameters:
+      - description: Subject ID
+        in: query
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Subject successfully deleted.
+          schema:
+            $ref: '#/definitions/models.JsonSuccesfulResponse'
+        "400":
+          description: Subject ID is missing or invalid.
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "404":
+          description: Subject not found.
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "500":
+          description: Failed to delete the subject.
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Delete a subject
+      tags:
+      - subjects
     get:
       description: Retrieves a list of all available subjects, with optional query
         filters
@@ -912,6 +985,78 @@ paths:
           schema:
             $ref: '#/definitions/models.JsonErrorResponse'
       summary: Get all subjects
+      tags:
+      - subjects
+    patch:
+      consumes:
+      - application/json
+      description: Updates exactly one subject field per request.
+      parameters:
+      - description: Subject ID
+        in: query
+        name: id
+        required: true
+        type: integer
+      - description: Provide exactly one field to update
+        in: body
+        name: subject
+        required: true
+        schema:
+          $ref: '#/definitions/models.EditSubjectRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Subject successfully edited.
+          schema:
+            $ref: '#/definitions/models.JsonSuccesfulResponse'
+        "400":
+          description: Subject ID is missing or invalid, payload is invalid, or not
+            exactly one field was provided.
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "404":
+          description: Subject not found.
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "500":
+          description: Failed to update the subject.
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Edit a subject
+      tags:
+      - subjects
+    post:
+      consumes:
+      - application/json
+      description: Creates a new subject.
+      parameters:
+      - description: Subject details
+        in: body
+        name: subject
+        required: true
+        schema:
+          $ref: '#/definitions/models.AddSubjectRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Message includes the created subject ID.
+          schema:
+            $ref: '#/definitions/models.JsonSuccesfulResponse'
+        "400":
+          description: Invalid payload.
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "500":
+          description: Failed to create the subject.
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Add a subject
       tags:
       - subjects
   /api/subjects/prerequisites:

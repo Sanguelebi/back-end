@@ -11,6 +11,47 @@ package swagger_source
 // @Router /api/subjects [get]
 func _doc_GetSubjects() {}
 
+// @Summary Add a subject
+// @Description Creates a new subject.
+// @Tags subjects
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param subject body models.AddSubjectRequest true "Subject details"
+// @Success 201 {object} models.JsonSuccesfulResponse "Message includes the created subject ID."
+// @Failure 400 {object} models.JsonErrorResponse "Invalid payload."
+// @Failure 500 {object} models.JsonErrorResponse "Failed to create the subject."
+// @Router /api/subjects [post]
+func _doc_AddSubject() {}
+
+// @Summary Edit a subject
+// @Description Updates exactly one subject field per request.
+// @Tags subjects
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param id query int true "Subject ID"
+// @Param subject body models.EditSubjectRequest true "Provide exactly one field to update"
+// @Success 200 {object} models.JsonSuccesfulResponse "Subject successfully edited."
+// @Failure 400 {object} models.JsonErrorResponse "Subject ID is missing or invalid, payload is invalid, or not exactly one field was provided."
+// @Failure 404 {object} models.JsonErrorResponse "Subject not found."
+// @Failure 500 {object} models.JsonErrorResponse "Failed to update the subject."
+// @Router /api/subjects [patch]
+func _doc_EditSubject() {}
+
+// @Summary Delete a subject
+// @Description Deletes a subject by ID.
+// @Tags subjects
+// @Produce json
+// @Security BearerAuth
+// @Param id query int true "Subject ID"
+// @Success 200 {object} models.JsonSuccesfulResponse "Subject successfully deleted."
+// @Failure 400 {object} models.JsonErrorResponse "Subject ID is missing or invalid."
+// @Failure 404 {object} models.JsonErrorResponse "Subject not found."
+// @Failure 500 {object} models.JsonErrorResponse "Failed to delete the subject."
+// @Router /api/subjects [delete]
+func _doc_DeleteSubject() {}
+
 // @Summary Add a prerequisite
 // @Description Adds a prerequisite subject to a subject.
 // @Tags subjects
