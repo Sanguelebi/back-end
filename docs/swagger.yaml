@@ -1,5 +1,18 @@
 basePath: /api
 definitions:
+  models.AddChoosableSubjectRequest:
+    properties:
+      faculty_id:
+        type: integer
+      from_semester:
+        type: integer
+      subject_id:
+        type: integer
+      subject_type:
+        type: integer
+      to_semester:
+        type: integer
+    type: object
   models.AddSubjectPrerequisiteRequest:
     properties:
       bucket_id:
@@ -23,6 +36,19 @@ definitions:
       prerequisite_id:
         type: integer
       subject_id:
+        type: integer
+    type: object
+  models.EditChoosableSubjectRequest:
+    properties:
+      faculty_id:
+        type: integer
+      from_semester:
+        type: integer
+      subject_id:
+        type: integer
+      subject_type:
+        type: integer
+      to_semester:
         type: integer
     type: object
   models.EditSubjectPrerequisiteRequest:
@@ -723,7 +749,118 @@ paths:
       - BearerAuth: []
       summary: Get choosable subjects for a student
       tags:
-      - student
+      - choosable subjects
+  /api/student/choosable-subjects:
+    delete:
+      description: Deletes the specified choosable subject. Provide its ID as a query
+        parameter.
+      parameters:
+      - description: Choosable subject ID
+        in: query
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.JsonSuccesfulResponse'
+        "400":
+          description: Missing or invalid ID
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "404":
+          description: Choosable subject not found
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+      summary: Delete a choosable subject
+      tags:
+      - choosable subjects
+    patch:
+      consumes:
+      - application/json
+      description: Updates exactly one field on a choosable subject. Include the ID
+        as a query parameter and provide exactly one editable field in the JSON body;
+        other fields may be omitted.
+      parameters:
+      - description: Choosable subject ID
+        in: query
+        name: id
+        required: true
+        type: integer
+      - description: Provide exactly one field to update
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/models.EditChoosableSubjectRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.JsonSuccesfulResponse'
+        "400":
+          description: Missing or invalid ID, invalid payload, or not exactly one
+            update field provided
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "404":
+          description: Choosable subject, faculty, or subject not found
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "409":
+          description: Subject already exists for this faculty
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+      summary: Edit a choosable subject
+      tags:
+      - choosable subjects
+    post:
+      consumes:
+      - application/json
+      description: Adds a subject to a faculty's choosable subjects. The response
+        message includes the created ID.
+      parameters:
+      - description: Choosable subject data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/models.AddChoosableSubjectRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/models.JsonSuccesfulResponse'
+        "400":
+          description: Invalid payload or subject already exists for this faculty
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "404":
+          description: Subject or faculty not found
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+      summary: Add a choosable subject
+      tags:
+      - choosable subjects
   /api/student/subject-allowance:
     get:
       description: Retrieves the subject slot allowances assigned to the authenticated
