@@ -1,10 +1,13 @@
 package config
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"strconv"
 
+	"github.com/aws/aws-sdk-go-v2/config"
+	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"gorm.io/gorm"
 )
 
@@ -21,8 +24,11 @@ type DBConfig struct {
 
 type AppData struct {
 	JWTSecret []byte
-	IsSecure bool
-	DB *gorm.DB
+	IsSecure  bool
+	DB        *gorm.DB
+
+	S3       *s3.Client
+	S3Bucket string
 }
 
 func LoadAppConfig(db *gorm.DB) (*AppData, error) {
@@ -36,10 +42,28 @@ func LoadAppConfig(db *gorm.DB) (*AppData, error) {
 		return nil, err
 	}
 
+	// Get the AWS Bucket Name for our S3.
+	bucket := os.Getenv("UPLOADS_BUCKET")
+	if bucket == "" {
+		return nil, fmt.Errorf("UPLOADS_BUCKET is not set")
+	}
+
+	// AWS_REGION should be set in the environment.
+	// Credentials are loaded through the SDK's default credential chain.
+	awsConfig, err := config.LoadDefaultConfig(context.Background())
+	if err != nil {
+		return nil, fmt.Errorf("load AWS config: %w", err)
+	}
+
+	// We don't have to load in AWS_ACCESS_KEY_ID or the
+	// AWS_SECRET_ACCESS_KEY, due to the reason that AWS-SDK
+	// reads it itself.
 	return &AppData{
 		JWTSecret: []byte(jwt_secret),
-		DB: db,
-		IsSecure: cookieIsSecure,
+		DB:        db,
+		IsSecure:  cookieIsSecure,
+		S3:        s3.NewFromConfig(awsConfig),
+		S3Bucket:  bucket,
 	}, nil
 }
 
