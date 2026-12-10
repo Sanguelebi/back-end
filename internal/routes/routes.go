@@ -170,6 +170,28 @@ func SetupRouter(app *config.AppData) *gin.Engine {
 
 		api.POST("/login", handlers.LoginHandler(app))
 		api.POST("/logout", handlers.LogoutHandler(app))
+
+		// === File Operations ===
+
+		{
+			files := api.Group("/files")
+
+			// This can be profile-picture, subject-banner or faculty-banner.
+			files.POST(
+				"/:category",
+				handlers.UploadImageHandler(app.S3, app.S3Bucket),
+			)
+
+			files.POST(
+				"/templates",
+				handlers.UploadCSVHandler(app.S3, app.S3Bucket),
+			)
+
+			files.POST(
+				"/syllabus",
+				handlers.UploadPDFHandler(app.S3, app.S3Bucket),
+			)
+		}
 	}
 
 	// Access to Swagger only when in Dev mode.
