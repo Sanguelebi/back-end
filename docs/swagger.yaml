@@ -168,6 +168,12 @@ definitions:
         example: Invalid request format
         type: string
     type: object
+  models.JsonFileUploadResponse:
+    properties:
+      key:
+        example: profile-pictures/550e8400-e29b-41d4-a716-446655440000.png
+        type: string
+    type: object
   models.JsonGetCoordinatorPrioritiesResponse:
     properties:
       data:
@@ -595,6 +601,151 @@ paths:
       summary: Get all faculties
       tags:
       - faculties
+  /api/files/{category}:
+    post:
+      consumes:
+      - multipart/form-data
+      description: Uploads an image to the specified category. Maximum file size is
+        5 MiB. The response contains the S3 object key.
+      parameters:
+      - description: Image category
+        enum:
+        - profile-picture
+        - subject-banner
+        - faculty-banner
+        in: path
+        name: category
+        required: true
+        type: string
+      - description: Image file (maximum 5 MiB)
+        in: formData
+        name: file
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/models.JsonFileUploadResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Upload an image
+      tags:
+      - files
+  /api/files/download:
+    get:
+      description: Downloads a file from private S3 storage using the object key returned
+        by an upload. The response body contains the file; its Content-Type is set
+        from the stored object.
+      parameters:
+      - description: S3 object key
+        example: profile-pictures/550e8400-e29b-41d4-a716-446655440000.png
+        in: query
+        name: key
+        required: true
+        type: string
+      produces:
+      - image/png
+      - image/jpeg
+      - application/pdf
+      - text/csv
+      - application/octet-stream
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Download a file
+      tags:
+      - files
+  /api/files/syllabus:
+    post:
+      consumes:
+      - multipart/form-data
+      description: Uploads a syllabus PDF. Maximum file size is 5 MiB. The response
+        contains the S3 object key.
+      parameters:
+      - description: PDF file (maximum 5 MiB)
+        in: formData
+        name: file
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/models.JsonFileUploadResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Upload a syllabus PDF
+      tags:
+      - files
+  /api/files/templates:
+    post:
+      consumes:
+      - multipart/form-data
+      description: Uploads a CSV template. Maximum file size is 5 MiB. The response
+        contains the S3 object key.
+      parameters:
+      - description: CSV file (maximum 5 MiB)
+        in: formData
+        name: file
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/models.JsonFileUploadResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Upload a CSV template
+      tags:
+      - files
   /api/login:
     post:
       consumes:

@@ -16,8 +16,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TODO: Create necessary services to download files.
-
 func UploadImageService(
 	ctx context.Context, // If using Gin, this is *gin.Context.Request.Context()
 	client *s3.Client,

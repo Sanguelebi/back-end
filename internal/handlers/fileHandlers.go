@@ -71,9 +71,6 @@ func DownloadFileHandler(client *s3.Client, bucket string) gin.HandlerFunc {
 	}
 }
 
-// TODO: Create a necessary handler for importing a .csv and parsing data
-// into the necessary tables based on the strict .csv format.
-
 func UploadCSVHandler(client *s3.Client, bucket string) gin.HandlerFunc {
 	// Since this is only just a template, we don't want to do any other checks
 	// or anything of that kind, as we already assume that this
