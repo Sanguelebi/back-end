@@ -8,6 +8,11 @@ type JsonSuccesfulResponse struct {
 	Message string `json:"message" example:"The action has been executed succesfully!"`
 }
 
+// ==== FILES ====
+type JsonFileUploadResponse struct {
+	Key string `json:"key" example:"profile-pictures/550e8400-e29b-41d4-a716-446655440000.png"`
+}
+
 // ==== USER =====
 
 type JsonGetUsersResponse struct {
