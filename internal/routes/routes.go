@@ -176,19 +176,30 @@ func SetupRouter(app *config.AppData) *gin.Engine {
 		{
 			files := api.Group("/files")
 
+			// Example of sending a request would be:
+			// http://localhost:8080/api/files/download?key=profile-pictures/your-file.png
+			files.GET(
+				"/download",
+				middleware.RequireAuth(app.JWTSecret),
+				handlers.DownloadFileHandler(app.S3, app.S3Bucket),
+			)
+
 			// This can be profile-picture, subject-banner or faculty-banner.
 			files.POST(
 				"/:category",
+				middleware.RequireAuth(app.JWTSecret),
 				handlers.UploadImageHandler(app.S3, app.S3Bucket),
 			)
 
 			files.POST(
 				"/templates",
+				middleware.RequireAuth(app.JWTSecret),
 				handlers.UploadCSVHandler(app.S3, app.S3Bucket),
 			)
 
 			files.POST(
 				"/syllabus",
+				middleware.RequireAuth(app.JWTSecret),
 				handlers.UploadPDFHandler(app.S3, app.S3Bucket),
 			)
 		}

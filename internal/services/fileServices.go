@@ -5,14 +5,18 @@ import (
 	"context"
 	"encoding/csv"
 	"errors"
+	"fmt"
 	"io"
 	"mime/multipart"
 	"net/http"
+	"strings"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/google/uuid"
 )
+
+// TODO: Create necessary services to download files.
 
 func UploadImageService(
 	ctx context.Context, // If using Gin, this is *gin.Context.Request.Context()
@@ -150,4 +154,54 @@ func UploadFileService(
 	}
 
 	return key, nil
+}
+
+type DownloadFile struct {
+	Body          io.ReadCloser
+	ContentType   string
+	ContentLength int64
+}
+
+func DownloadFileService(
+	ctx context.Context,
+	client *s3.Client,
+	bucket string,
+	key string,
+) (*DownloadFile, error) {
+	if strings.TrimSpace(bucket) == "" {
+		return nil, errors.New("bucket is required")
+	}
+	if strings.TrimSpace(key) == "" {
+		return nil, errors.New("key is required")
+	}
+	if client == nil {
+		return nil, errors.New("S3 client is required")
+	}
+
+	output, err := client.GetObject(ctx, &s3.GetObjectInput{
+		Bucket: aws.String(bucket),
+		Key:    aws.String(key),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("get S3 object: %w", err)
+	}
+	if output.Body == nil {
+		return nil, errors.New("S3 returned an empty object body")
+	}
+
+	contentType := "application/octet-stream"
+	if output.ContentType != nil && *output.ContentType != "" {
+		contentType = *output.ContentType
+	}
+
+	var contentLength int64
+	if output.ContentLength != nil {
+		contentLength = *output.ContentLength
+	}
+
+	return &DownloadFile{
+		Body:          output.Body,
+		ContentType:   contentType,
+		ContentLength: contentLength,
+	}, nil
 }

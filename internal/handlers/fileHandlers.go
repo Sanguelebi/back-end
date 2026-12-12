@@ -41,6 +41,39 @@ func UploadImageHandler(client *s3.Client, bucket string) gin.HandlerFunc {
 	}
 }
 
+func DownloadFileHandler(client *s3.Client, bucket string) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		key := c.Query("key")
+		if key == "" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Key is required."})
+			return
+		}
+
+		download, err := services.DownloadFileService(
+			c.Request.Context(),
+			client,
+			bucket,
+			key,
+		)
+		if err != nil {
+			c.JSON(http.StatusNotFound, gin.H{"error": "File not found."})
+			return
+		}
+		defer download.Body.Close()
+
+		c.DataFromReader(
+			http.StatusOK,
+			download.ContentLength,
+			download.ContentType,
+			download.Body,
+			nil,
+		)
+	}
+}
+
+// TODO: Create a necessary handler for importing a .csv and parsing data
+// into the necessary tables based on the strict .csv format.
+
 func UploadCSVHandler(client *s3.Client, bucket string) gin.HandlerFunc {
 	// Since this is only just a template, we don't want to do any other checks
 	// or anything of that kind, as we already assume that this
