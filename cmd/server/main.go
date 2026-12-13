@@ -43,6 +43,10 @@ func main() {
 		}
 	}
 
+	if err := appData.LoadActiveRegistrationCache(); err != nil {
+		log.Fatalf("Registration cache initialization failed: %v", err)
+	}
+
 	// This SetupRouter() function will contain all of our API endpoints.
 	router := routes.SetupRouter(appData)
 

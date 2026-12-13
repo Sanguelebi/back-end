@@ -372,7 +372,7 @@ type LecturerRating struct {
 	Lecturer   Lecturer `gorm:"foreignKey:LecturerId;constraint:OnUpdate:CASCADE,OnDelete:CASCADE;"`
 	Rating     int16    `gorm:"type:integer;not null"`
 	UserID     uint     `gorm:"type:integer"`
-	User       Users    `gorm:"foreignKey:FacultyID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT;" json:"-"`
+	User       Users    `gorm:"foreignKey:UserID;references:ID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT;" json:"-"`
 }
 
 type Vote int
@@ -399,7 +399,7 @@ type SubjectRecommendation struct {
 	Subject   Subject `gorm:"foreignKey:SubjectId;constraint:OnUpdate:CASCADE,OnDelete:CASCADE"`
 	VoteType  Vote    `gorm:"not null"`
 	UserID    uint    `gorm:"type:integer"`
-	User      Users   `gorm:"foreignKey:FacultyID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT;" json:"-"`
+	User      Users   `gorm:"foreignKey:UserID;references:ID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT;" json:"-"`
 }
 
 type SubjectDifficulty struct {
@@ -408,17 +408,19 @@ type SubjectDifficulty struct {
 	Subject         Subject `gorm:"foreignKey:SubjectId;constraint:OnUpdate:CASCADE,OnDelete:CASCADE"`
 	DifficultyScale int16   `gorm:"type:integer;not null"`
 	UserID          uint    `gorm:"type:integer"`
-	User            Users   `gorm:"foreignKey:FacultyID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT;" json:"-"`
+	User            Users   `gorm:"foreignKey:UserID;references:ID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT;" json:"-"`
 }
 
 type ActiveRegistration struct {
-	ID   uint `gorm:"primaryKey;autoIncrement"`
-	From time.Time
-	To   time.Time
+	ID   uint      `gorm:"primaryKey;autoIncrement" json:"id"`
+	From time.Time `gorm:"not null" json:"from"`
+	To   time.Time `gorm:"not null" json:"to"`
 }
 
 type InactiveRegistration struct {
-	ID   uint `gorm:"primaryKey;autoIncrement"`
-	From time.Time
-	To   time.Time
+	ID         uint      `gorm:"primaryKey;autoIncrement" json:"id"`
+	OriginalID uint      `gorm:"not null;uniqueIndex" json:"original_id"`
+	From       time.Time `gorm:"not null" json:"from"`
+	To         time.Time `gorm:"not null" json:"to"`
+	ArchivedAt time.Time `gorm:"not null;index" json:"archived_at"`
 }

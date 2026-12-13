@@ -1,5 +1,14 @@
 basePath: /api
 definitions:
+  models.ActiveRegistration:
+    properties:
+      from:
+        type: string
+      id:
+        type: integer
+      to:
+        type: string
+    type: object
   models.AddChoosableSubjectRequest:
     properties:
       faculty_id:
@@ -143,6 +152,27 @@ definitions:
         example: http://url_to_photo
         type: string
     type: object
+  models.InactiveRegistration:
+    properties:
+      archived_at:
+        type: string
+      from:
+        type: string
+      id:
+        type: integer
+      original_id:
+        type: integer
+      to:
+        type: string
+    type: object
+  models.JsonActiveRegistrationResponse:
+    properties:
+      data:
+        $ref: '#/definitions/models.ActiveRegistration'
+      message:
+        example: Successfully created an active registration!
+        type: string
+    type: object
   models.JsonAddUserResponse:
     properties:
       id:
@@ -235,6 +265,16 @@ definitions:
           $ref: '#/definitions/models.Users'
         type: array
     type: object
+  models.JsonInactiveRegistrationResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/models.InactiveRegistration'
+        type: array
+      message:
+        example: Successfully created an active registration!
+        type: string
+    type: object
   models.JsonLoginResponse:
     properties:
       message:
@@ -242,6 +282,14 @@ definitions:
         type: string
       user:
         $ref: '#/definitions/models.LoginUserResponse'
+    type: object
+  models.JsonRegistrationWindowErrorResponse:
+    properties:
+      data:
+        $ref: '#/definitions/models.ActiveRegistration'
+      error:
+        example: Registration has not started yet.
+        type: string
     type: object
   models.JsonSubjectAllowanceResponse:
     properties:
@@ -357,6 +405,18 @@ definitions:
     - first_name
     - last_name
     - password
+    type: object
+  models.RegistrationRequest:
+    properties:
+      from:
+        example: "2026-09-01T09:00:00Z"
+        type: string
+      to:
+        example: "2026-09-15T17:00:00Z"
+        type: string
+    required:
+    - from
+    - to
     type: object
   models.StudentPriorityList:
     properties:
@@ -902,6 +962,187 @@ paths:
       summary: Delete priority
       tags:
       - student
+  /api/registrations/active:
+    get:
+      description: Returns the registration when its window is open. Before the start
+        time, returns 403 with the registration dates in data. At or after the end
+        time, archives the registration and returns 403. If no registration exists,
+        returns 403 without data.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Registration is in progress.
+          schema:
+            $ref: '#/definitions/models.JsonActiveRegistrationResponse'
+        "403":
+          description: Registration has not started, has ended, or no registration
+            is scheduled
+          schema:
+            $ref: '#/definitions/models.JsonRegistrationWindowErrorResponse'
+        "500":
+          description: Could not retrieve or archive registration
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "503":
+          description: Registration cache is not ready
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get the active registration
+      tags:
+      - registrations
+    post:
+      consumes:
+      - application/json
+      description: Creates a registration with the provided start and end times. Only
+        one active registration is allowed. Send timestamps in RFC3339 format; an
+        explicit offset such as +04:00 is supported.
+      parameters:
+      - description: Registration dates, e.g. 2027-01-13T09:00:00+04:00
+        in: body
+        name: registration
+        required: true
+        schema:
+          $ref: '#/definitions/models.RegistrationRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/models.JsonActiveRegistrationResponse'
+        "400":
+          description: Invalid request or date range
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "409":
+          description: An active registration already exists
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create an active registration
+      tags:
+      - registrations
+  /api/registrations/active/{id}:
+    delete:
+      description: Moves an active registration to the inactive archive and clears
+        it from the registration cache.
+      parameters:
+      - description: Active registration ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Registration archived successfully.
+          schema:
+            $ref: '#/definitions/models.JsonSuccesfulResponse'
+        "400":
+          description: Invalid registration ID
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "404":
+          description: Registration not found
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Archive an active registration
+      tags:
+      - registrations
+    put:
+      consumes:
+      - application/json
+      description: Updates the start and end times of an active registration. Send
+        timestamps in RFC3339 format; an explicit offset such as +04:00 is supported.
+      parameters:
+      - description: Active registration ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Updated registration dates
+        in: body
+        name: registration
+        required: true
+        schema:
+          $ref: '#/definitions/models.RegistrationRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Registration updated successfully.
+          schema:
+            $ref: '#/definitions/models.JsonSuccesfulResponse'
+        "400":
+          description: Invalid request, ID, or date range
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "404":
+          description: Registration not found
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Edit an active registration
+      tags:
+      - registrations
+  /api/registrations/inactive:
+    get:
+      description: Returns archived registrations ordered newest first by archive
+        time, with pagination.
+      parameters:
+      - default: 50
+        description: Maximum number of registrations to return
+        in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      - default: 0
+        description: Number of registrations to skip
+        in: query
+        minimum: 0
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.JsonInactiveRegistrationResponse'
+        "400":
+          description: Invalid limit or offset
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get inactive registrations
+      tags:
+      - registrations
   /api/student/choosable-subject:
     get:
       description: Retrieves a list of subjects that a student can choose
