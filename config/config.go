@@ -2,14 +2,51 @@ package config
 
 import (
 	"context"
+	"course-selection-platform/internal/models"
 	"fmt"
 	"os"
 	"strconv"
+	"sync"
 
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"gorm.io/gorm"
 )
+
+type RegistrationCache struct {
+	mu     sync.RWMutex
+	loaded bool
+	active *models.ActiveRegistration
+}
+
+func (c *RegistrationCache) Snapshot() (*models.ActiveRegistration, bool) {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+
+	if !c.loaded {
+		return nil, false
+	}
+	if c.active == nil {
+		return nil, true // initialized, but no active registration
+	}
+
+	copy := *c.active
+	return &copy, true
+}
+
+func (c *RegistrationCache) Set(reg *models.ActiveRegistration) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	c.loaded = true
+	if reg == nil {
+		c.active = nil
+		return
+	}
+
+	copy := *reg
+	c.active = &copy
+}
 
 // This will be the main config for DB connection.
 // Since this is a config folder, we only want configuration files here.
@@ -29,6 +66,8 @@ type AppData struct {
 
 	S3       *s3.Client
 	S3Bucket string
+
+	RegistrationCache *RegistrationCache
 }
 
 func LoadAppConfig(db *gorm.DB) (*AppData, error) {
@@ -59,12 +98,33 @@ func LoadAppConfig(db *gorm.DB) (*AppData, error) {
 	// AWS_SECRET_ACCESS_KEY, due to the reason that AWS-SDK
 	// reads it itself.
 	return &AppData{
-		JWTSecret: []byte(jwt_secret),
-		DB:        db,
-		IsSecure:  cookieIsSecure,
-		S3:        s3.NewFromConfig(awsConfig),
-		S3Bucket:  bucket,
+		JWTSecret:         []byte(jwt_secret),
+		DB:                db,
+		IsSecure:          cookieIsSecure,
+		S3:                s3.NewFromConfig(awsConfig),
+		S3Bucket:          bucket,
+		RegistrationCache: &RegistrationCache{},
 	}, nil
+}
+
+func (app *AppData) LoadActiveRegistrationCache() error {
+	var registrations []models.ActiveRegistration
+
+	if err := app.DB.Limit(2).Find(&registrations).Error; err != nil {
+		return fmt.Errorf("load active registration: %w", err)
+	}
+
+	if len(registrations) > 1 {
+		return fmt.Errorf("expected at most one active registration, found multiple")
+	}
+
+	if len(registrations) == 0 {
+		app.RegistrationCache.Set(nil)
+		return nil
+	}
+
+	app.RegistrationCache.Set(&registrations[0])
+	return nil
 }
 
 // LoadDBConfig is the function that will populate the DBConfig and return the object of it.

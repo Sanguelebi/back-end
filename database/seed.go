@@ -1,8 +1,8 @@
 package database
 
 import (
+	"fmt"
 	"log"
-	"time"
 
 	"course-selection-platform/internal/models"
 
@@ -688,13 +688,22 @@ func SeedDatabase(db *gorm.DB) error {
 		}
 
 		// ======== 10. Seed Lecturer Ratings ========
+		if len(users) == 0 {
+			return fmt.Errorf("cannot seed lecturer ratings: no users were seeded")
+		}
+
 		for i, lec := range lecturers {
+			userID := users[i%len(users)].ID
+
 			rating := models.LecturerRating{
 				LecturerId: lec.ID,
 				Rating:     int16(4 + (i % 2)),
+				UserID:     userID,
 			}
+
 			if err := tx.FirstOrCreate(&rating, models.LecturerRating{
 				LecturerId: rating.LecturerId,
+				UserID:     rating.UserID,
 			}).Error; err != nil {
 				return err
 			}
@@ -717,33 +726,25 @@ func SeedDatabase(db *gorm.DB) error {
 		}
 
 		// ======== 12. Seed Subject Difficulties (All 80 Subjects) ========
+		if len(users) == 0 {
+			return fmt.Errorf("cannot seed subject difficulties: no users were seeded")
+		}
+
 		for i, subj := range subjects {
+			userID := users[i%len(users)].ID
+
 			diff := models.SubjectDifficulty{
 				SubjectId:       subj.ID,
 				DifficultyScale: int16(2 + (i % 4)),
+				UserID:          userID,
 			}
+
 			if err := tx.FirstOrCreate(&diff, models.SubjectDifficulty{
 				SubjectId: diff.SubjectId,
+				UserID:    diff.UserID,
 			}).Error; err != nil {
 				return err
 			}
-		}
-
-		// ======== 13. Seed Registration Windows ========
-		activeReg := models.ActiveRegistration{
-			From: time.Now(),
-			To:   time.Now().Add(14 * 24 * time.Hour),
-		}
-		if err := tx.Create(&activeReg).Error; err != nil {
-			return err
-		}
-
-		inactiveReg := models.InactiveRegistration{
-			From: time.Now().Add(-30 * 24 * time.Hour),
-			To:   time.Now().Add(-15 * 24 * time.Hour),
-		}
-		if err := tx.Create(&inactiveReg).Error; err != nil {
-			return err
 		}
 
 		// ======== 14. Seed Student Subject Allowances ========

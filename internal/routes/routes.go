@@ -96,14 +96,17 @@ func SetupRouter(app *config.AppData) *gin.Engine {
 
 		api.GET("/priority",
 			middleware.RequireAuth(app.JWTSecret),
+			middleware.CheckRegistrationMiddleware(app),
 			handlers.GetStudentPrioritiesHandler(app.DB),
 		)
 		api.POST("/priority",
 			middleware.RequireAuth(app.JWTSecret),
+			middleware.CheckRegistrationMiddleware(app),
 			handlers.AddStudentPriorityHandler(app.DB),
 		)
 		api.DELETE("/priority/:id",
 			middleware.RequireAuth(app.JWTSecret),
+			middleware.CheckRegistrationMiddleware(app),
 			handlers.DeleteStudentPriorityHandler(app.DB),
 		)
 
@@ -201,6 +204,36 @@ func SetupRouter(app *config.AppData) *gin.Engine {
 				"/syllabus",
 				middleware.RequireAuth(app.JWTSecret),
 				handlers.UploadPDFHandler(app.S3, app.S3Bucket),
+			)
+		}
+
+		{
+			registrations := api.Group("/registrations")
+			registrations.Use(
+				middleware.RequireAuth(app.JWTSecret),
+			)
+
+			registrations.GET(
+				"/active",
+				middleware.CheckRegistrationMiddleware(app),
+				handlers.GetActiveRegistrationHandler(app),
+			)
+			registrations.POST(
+				"/active",
+				handlers.CreateActiveRegistrationHandler(app),
+			)
+			registrations.PUT(
+				"/active/:id",
+				handlers.EditActiveRegistrationHandler(app),
+			)
+			registrations.DELETE(
+				"/active/:id",
+				handlers.ArchiveActiveRegistrationHandler(app),
+			)
+
+			registrations.GET(
+				"/inactive",
+				handlers.GetInactiveRegistrationsHandler(app),
 			)
 		}
 	}

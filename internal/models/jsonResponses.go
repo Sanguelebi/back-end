@@ -73,3 +73,20 @@ type JsonGetCoordinatorPrioritiesResponse struct {
 	Message string                `json:"message" example:"Student priorities fetched succesfully!"`
 	Data    []StudentPriorityList `json:"data"`
 }
+
+// ====== REGISTRATION =====
+
+type JsonActiveRegistrationResponse struct {
+	Message string             `json:"message" example:"Successfully created an active registration!"`
+	Data    ActiveRegistration `json:"data"`
+}
+
+type JsonInactiveRegistrationResponse struct {
+	Message string                 `json:"message" example:"Successfully created an active registration!"`
+	Data    []InactiveRegistration `json:"data"`
+}
+
+type JsonRegistrationWindowErrorResponse struct {
+	Error string              `json:"error" example:"Registration has not started yet."`
+	Data  *ActiveRegistration `json:"data,omitempty"`
+}
