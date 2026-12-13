@@ -10,7 +10,7 @@ import (
 	"gorm.io/gorm"
 )
 
-func GetAllSubjectsService(db *gorm.DB, facultyID, name string, page, pageSize int) ([]models.Subject, bool, error) {
+func GetAllSubjectsService(db *gorm.DB, facultyID, courseID, name string, page, pageSize int) ([]models.Subject, bool, error) {
 	// === Defaults ===
 	if page < 1 {
 		page = 1
@@ -26,6 +26,9 @@ func GetAllSubjectsService(db *gorm.DB, facultyID, name string, page, pageSize i
 
 	if facultyID != "" {
 		query = query.Where("faculty_id = ?", facultyID)
+	}
+	if courseID != "" {
+		query = query.Where("course_id = ?", courseID)
 	}
 	if name != "" {
 		query = query.Where("name ILIKE ?", "%"+name+"%")
@@ -60,7 +63,7 @@ func AddSubjectService(
 		Name:           req.Name,
 		Description:    req.Description,
 		Credit:         req.Credit,
-		FacultyID:      req.FacultyID,
+		CourseID:       req.CourseID,
 		SyllabusPdfURL: req.SyllabusPdfURL,
 	}
 	if err := app.DB.Create(subject).Error; err != nil {
@@ -85,8 +88,8 @@ func EditSubjectService(
 	if req.Credit != nil {
 		updates["credit"] = *req.Credit
 	}
-	if req.FacultyID != nil {
-		updates["faculty_id"] = *req.FacultyID
+	if req.CourseID != nil {
+		updates["course_id"] = *req.CourseID
 	}
 	if req.SyllabusPdfURL != nil {
 		updates["syllabus_pdf_url"] = *req.SyllabusPdfURL

@@ -147,14 +147,27 @@ type Users struct {
 	Faculty       *Faculty       `gorm:"foreignKey:FacultyID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT;" json:"-"`
 }
 
+type Course struct {
+	ID          uint   `gorm:"primaryKey;autoIncrement" json:"id"`
+	Name        string `gorm:"type:varchar(255);not null;uniqueIndex:ux_courses_faculty_name,priority:2" json:"name"`
+	Description string `gorm:"type:text" json:"description"`
+
+	FacultyID uint    `gorm:"type:integer;not null;uniqueIndex:ux_courses_faculty_name,priority:1;index" json:"faculty_id"`
+	Faculty   Faculty `gorm:"foreignKey:FacultyID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT;" json:"faculty,omitempty"`
+
+	Subjects []Subject `gorm:"foreignKey:CourseID" json:"-"`
+}
+
 type Subject struct {
-	ID             uint    `gorm:"primaryKey;autoIncrement"`
-	Name           string  `gorm:"type:varchar(255);not null" example:"კომპიუტერული მეცნიერება"`
-	Description    string  `gorm:"type:varchar(255);not null" example:"საგნის აღწერა"`
-	Credit         int32   `gorm:"type:integer;not null" example:"8"`
-	FacultyID      uint    `gorm:"type:integer;not null" example:"1"`
-	Faculty        Faculty `gorm:"foreignKey:FacultyID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT;" json:"-"`
-	SyllabusPdfURL *string `gorm:"type:text" example:"http://link_to_syllabus_pdf"`
+	ID          uint   `gorm:"primaryKey;autoIncrement" json:"id"`
+	Name        string `gorm:"type:varchar(255);not null" json:"name"`
+	Description string `gorm:"type:varchar(255);not null" json:"description"`
+	Credit      int32  `gorm:"type:integer;not null" json:"credit"`
+
+	CourseID uint   `gorm:"type:integer;not null;index" json:"course_id"`
+	Course   Course `gorm:"foreignKey:CourseID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT;" json:"course,omitempty"`
+
+	SyllabusPdfURL *string `gorm:"type:text" json:"syllabus_pdf_url,omitempty"`
 }
 
 type SubjectPrerequisite struct {
