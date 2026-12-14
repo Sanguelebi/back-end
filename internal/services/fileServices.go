@@ -9,6 +9,7 @@ import (
 	"io"
 	"mime/multipart"
 	"net/http"
+	"path/filepath"
 	"strings"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -90,6 +91,7 @@ func UploadFileService(
 	client *s3.Client,
 	bucket string,
 	fileType string,
+	filename string,
 	file multipart.File,
 	size int64,
 ) (string, error) {
@@ -108,7 +110,7 @@ func UploadFileService(
 		return "", errors.New("file exceeds 5 MiB")
 	}
 
-	var prefix, extension, contentType string
+	var key, contentType string
 
 	switch fileType {
 	case "csv":
@@ -119,8 +121,12 @@ func UploadFileService(
 			return "", errors.New("invalid CSV file")
 		}
 
-		prefix = "import-templates/"
-		extension = ".csv"
+		cleanName := strings.TrimSpace(filepath.Base(filename))
+		if cleanName == "" || !strings.HasSuffix(strings.ToLower(cleanName), ".csv") {
+			return "", errors.New("invalid CSV filename")
+		}
+
+		key = "import-templates/" + cleanName
 		contentType = "text/csv"
 
 	case "pdf":
@@ -129,15 +135,12 @@ func UploadFileService(
 			return "", errors.New("invalid PDF file")
 		}
 
-		prefix = "documents/"
-		extension = ".pdf"
+		key = "documents/" + uuid.NewString() + ".pdf"
 		contentType = "application/pdf"
 
 	default:
 		return "", errors.New("Unsupported file type")
 	}
-
-	key := prefix + uuid.NewString() + extension
 
 	_, err = client.PutObject(ctx, &s3.PutObjectInput{
 		Bucket:      aws.String(bucket),

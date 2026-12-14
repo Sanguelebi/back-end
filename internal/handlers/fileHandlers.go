@@ -106,6 +106,7 @@ func uploadFileHandler(
 			client,
 			bucket,
 			fileType,
+			fileHeader.Filename,
 			file,
 			fileHeader.Size,
 		)

@@ -6,6 +6,7 @@ import (
 
 	"course-selection-platform/internal/models"
 
+	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 )
@@ -491,6 +492,7 @@ func SeedDatabase(db *gorm.DB) error {
 		var subjects []models.Subject
 		for _, s := range rawSubjects {
 			subj := models.Subject{
+				SubjectUUID: uuid.NewString(),
 				Name:        s.name,
 				Description: s.description,
 				Credit:      s.credit,

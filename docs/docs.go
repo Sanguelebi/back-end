@@ -3097,6 +3097,9 @@ const docTemplate = `{
                 "name": {
                     "type": "string"
                 },
+                "subjectUUID": {
+                    "type": "string"
+                },
                 "syllabus_pdf_url": {
                     "type": "string"
                 }
