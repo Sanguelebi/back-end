@@ -55,6 +55,22 @@ type JsonGetFacultiesResponse struct {
 	Faculties []Faculty `json:"faculties"`
 }
 
+// ===== COURSES ======
+type JsonGetCoursesResponse struct {
+	Message string   `json:"message" example:"Courses retrieved successfully!"`
+	Data    []Course `json:"data"`
+}
+
+type JsonGetCourseResponse struct {
+	Message string `json:"message" example:"Course retrieved successfully!"`
+	Data    Course `json:"data"`
+}
+
+type JsonAddCourseResponse struct {
+	Message string `json:"message" example:"Course created successfully!"`
+	ID      uint   `json:"id" example:"1"`
+}
+
 // ==== PRIORITIES ====
 
 type JsonGetPrioritiesResponse struct {
