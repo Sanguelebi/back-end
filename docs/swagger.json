@@ -8,14 +8,14 @@
     "host": "localhost:8080",
     "basePath": "/api",
     "paths": {
-        "/api/coordinator/confirm-subject": {
+        "/coordinator/confirm-subject": {
             "post": {
                 "security": [
                     {
                         "BearerAuth": []
                     }
                 ],
-                "description": "Toggles the confirmation status of a specific student priority. If confirming, it automatically removes any other confirmed priority in the same slot. Checks group capacity before confirming.",
+                "description": "Toggles the confirmation status of a specific student priority. If confirming, it automatically unconfirms any other confirmed priority in the same slot and subject type, checks group capacity, and enforces that the student belongs to one of the coordinator's assigned courses. Coordinator only.",
                 "produces": [
                     "application/json"
                 ],
@@ -40,13 +40,19 @@
                         }
                     },
                     "400": {
-                        "description": "Error returned will be 'No priority ID Specified.' or parsing error.",
+                        "description": "Error returned will be 'No priority ID specified.' or invalid ID.",
                         "schema": {
                             "$ref": "#/definitions/models.JsonErrorResponse"
                         }
                     },
                     "401": {
                         "description": "Error returned will be 'Unauthorized from access.'",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Error returned will be 'student does not belong to your assigned courses'",
                         "schema": {
                             "$ref": "#/definitions/models.JsonErrorResponse"
                         }
@@ -72,14 +78,14 @@
                 }
             }
         },
-        "/api/coordinator/student-priorities": {
+        "/coordinator/student-priorities": {
             "get": {
                 "security": [
                     {
                         "BearerAuth": []
                     }
                 ],
-                "description": "Retrieves a sorted list of all student priorities belonging to the coordinator's assigned faculty. Data is naturally grouped by student ID, slot ID, and priority.",
+                "description": "Retrieves a sorted list of all student priorities for students whose course is assigned to the coordinator. Data is grouped by student ID, slot ID, and priority. Coordinator only.",
                 "produces": [
                     "application/json"
                 ],
@@ -95,13 +101,19 @@
                         }
                     },
                     "400": {
-                        "description": "Error returned will be 'coordinator is not assigned to any faculty'",
+                        "description": "Error returned will be 'coordinator is not assigned to any courses'",
                         "schema": {
                             "$ref": "#/definitions/models.JsonErrorResponse"
                         }
                     },
                     "401": {
                         "description": "Error returned will be 'Unauthorized from access.'",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
                         "schema": {
                             "$ref": "#/definitions/models.JsonErrorResponse"
                         }
@@ -121,7 +133,7 @@
                 }
             }
         },
-        "/api/faculties": {
+        "/faculties": {
             "get": {
                 "description": "Retrieves a list of all available faculties.",
                 "produces": [
@@ -135,10 +147,7 @@
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/definitions/models.JsonGetFacultiesResponse"
-                            }
+                            "$ref": "#/definitions/models.JsonGetFacultiesResponse"
                         }
                     },
                     "500": {
@@ -150,7 +159,7 @@
                 }
             }
         },
-        "/api/files/download": {
+        "/files/download": {
             "get": {
                 "security": [
                     {
@@ -207,105 +216,7 @@
                 }
             }
         },
-        "/api/files/syllabus": {
-            "post": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Uploads a syllabus PDF. Maximum file size is 5 MiB. The response contains the S3 object key.",
-                "consumes": [
-                    "multipart/form-data"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "files"
-                ],
-                "summary": "Upload a syllabus PDF",
-                "parameters": [
-                    {
-                        "type": "file",
-                        "description": "PDF file (maximum 5 MiB)",
-                        "name": "file",
-                        "in": "formData",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "201": {
-                        "description": "Created",
-                        "schema": {
-                            "$ref": "#/definitions/models.JsonFileUploadResponse"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/models.JsonErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "$ref": "#/definitions/models.JsonErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/api/files/templates": {
-            "post": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Uploads a CSV template. Maximum file size is 5 MiB. The response contains the S3 object key.",
-                "consumes": [
-                    "multipart/form-data"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "files"
-                ],
-                "summary": "Upload a CSV template",
-                "parameters": [
-                    {
-                        "type": "file",
-                        "description": "CSV file (maximum 5 MiB)",
-                        "name": "file",
-                        "in": "formData",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "201": {
-                        "description": "Created",
-                        "schema": {
-                            "$ref": "#/definitions/models.JsonFileUploadResponse"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/models.JsonErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "$ref": "#/definitions/models.JsonErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/api/files/{category}": {
+        "/files/images/{category}": {
             "post": {
                 "security": [
                     {
@@ -366,7 +277,105 @@
                 }
             }
         },
-        "/api/login": {
+        "/files/syllabus": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Uploads a syllabus PDF. Maximum file size is 5 MiB. The response contains the S3 object key.",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "files"
+                ],
+                "summary": "Upload a syllabus PDF",
+                "parameters": [
+                    {
+                        "type": "file",
+                        "description": "PDF file (maximum 5 MiB)",
+                        "name": "file",
+                        "in": "formData",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonFileUploadResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/files/templates": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Uploads a CSV template. Maximum file size is 5 MiB. The response contains the S3 object key.",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "files"
+                ],
+                "summary": "Upload a CSV template",
+                "parameters": [
+                    {
+                        "type": "file",
+                        "description": "CSV file (maximum 5 MiB)",
+                        "name": "file",
+                        "in": "formData",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonFileUploadResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/login": {
             "post": {
                 "description": "Authenticate a user and return a JWT token in an HttpOnly cookie",
                 "consumes": [
@@ -412,7 +421,7 @@
                 }
             }
         },
-        "/api/logout": {
+        "/logout": {
             "post": {
                 "description": "Logout the user",
                 "consumes": [
@@ -435,14 +444,14 @@
                 }
             }
         },
-        "/api/manager/subject-student-overview": {
+        "/manager/subject-student-overview": {
             "get": {
                 "security": [
                     {
                         "BearerAuth": []
                     }
                 ],
-                "description": "Retrieves a list of subjects, their groups and how many students are in them.",
+                "description": "Retrieves all subjects belonging to the authenticated manager's assigned course, along with their groups and actively enrolled students. Manager only.",
                 "produces": [
                     "application/json"
                 ],
@@ -454,26 +463,29 @@
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/definitions/models.JsonGetSubjectStudentOverviewResponse"
-                            }
+                            "$ref": "#/definitions/models.JsonGetSubjectStudentOverviewResponse"
                         }
                     },
                     "400": {
-                        "description": "Error returned will be 'Manager has no faculty attached.'",
+                        "description": "Error returned will be 'manager does not have a course assigned'",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Error returned will be 'Unauthorized from access.'",
                         "schema": {
                             "$ref": "#/definitions/models.JsonErrorResponse"
                         }
                     },
                     "403": {
-                        "description": "Error returned will be: 'Unauthorized from access.'",
+                        "description": "Forbidden",
                         "schema": {
                             "$ref": "#/definitions/models.JsonErrorResponse"
                         }
                     },
                     "500": {
-                        "description": "Error returned will be 'Failed to fetch.'",
+                        "description": "Failed to fetch manager, subjects, groups, or enrollments",
                         "schema": {
                             "$ref": "#/definitions/models.JsonErrorResponse"
                         }
@@ -481,14 +493,231 @@
                 }
             }
         },
-        "/api/priority": {
+        "/ping": {
+            "get": {
+                "description": "Returns a Pong message to check if the server is alive",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "system"
+                ],
+                "summary": "Ping the server",
+                "responses": {
+                    "200": {
+                        "description": "Pong!",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonSuccesfulResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/prerequisite": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Adds a prerequisite subject to a subject. Non-student roles only.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "subjects"
+                ],
+                "summary": "Add a prerequisite",
+                "parameters": [
+                    {
+                        "description": "Prerequisite data",
+                        "name": "prerequisiteRequest",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/models.AddSubjectPrerequisiteRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonSuccesfulResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request or prerequisite already exists",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Error returned will be 'Unauthorized from access.'",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Removes a prerequisite from a subject. Non-student roles only.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "subjects"
+                ],
+                "summary": "Delete a prerequisite",
+                "parameters": [
+                    {
+                        "description": "Prerequisite identifiers",
+                        "name": "prerequisiteRequest",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/models.DeleteSubjectPrerequisiteRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonSuccesfulResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Error returned will be 'Unauthorized from access.'",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Prerequisite does not exist",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Changes a prerequisite's bucket or moves it to another subject. Provide exactly one of `new_bucket_id` or `new_subject_id`. Non-student roles only.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "subjects"
+                ],
+                "summary": "Edit a prerequisite",
+                "parameters": [
+                    {
+                        "description": "Provide exactly one update field: new_bucket_id OR new_subject_id",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/models.EditSubjectPrerequisiteRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonSuccesfulResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request or prerequisite already exists for the destination subject",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Error returned will be 'Unauthorized from access.'",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Prerequisite does not exist",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/priority": {
             "get": {
                 "security": [
                     {
                         "BearerAuth": []
                     }
                 ],
-                "description": "Retrieves a list of priorities for the logged-in student",
+                "description": "Retrieves a list of priorities for the logged-in student. Requires an active registration window.",
                 "produces": [
                     "application/json"
                 ],
@@ -500,14 +729,17 @@
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/definitions/models.JsonGetPrioritiesResponse"
-                            }
+                            "$ref": "#/definitions/models.JsonGetPrioritiesResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Error returned will be: 'Unauthorized from access.'",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
                         }
                     },
                     "403": {
-                        "description": "Error returned will be: 'Unauthorized from access.'",
+                        "description": "Registration window is not active",
                         "schema": {
                             "$ref": "#/definitions/models.JsonErrorResponse"
                         }
@@ -526,7 +758,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Creates a new priority for the logged-in student",
+                "description": "Creates a new priority for the logged-in student (max 3 priorities per slot and subject type). Requires an active registration window.",
                 "consumes": [
                     "application/json"
                 ],
@@ -561,8 +793,14 @@
                             "$ref": "#/definitions/models.JsonErrorResponse"
                         }
                     },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
                     "403": {
-                        "description": "Error returned will be: 'Unauthorized.'",
+                        "description": "Registration window is not active",
                         "schema": {
                             "$ref": "#/definitions/models.JsonErrorResponse"
                         }
@@ -570,14 +808,14 @@
                 }
             }
         },
-        "/api/priority/{id}": {
+        "/priority/{id}": {
             "delete": {
                 "security": [
                     {
                         "BearerAuth": []
                     }
                 ],
-                "description": "Deletes a priority by ID and re-indexes the remaining priorities",
+                "description": "Deletes a priority by ID and re-indexes the remaining priorities. Requires an active registration window.",
                 "produces": [
                     "application/json"
                 ],
@@ -587,7 +825,7 @@
                 "summary": "Delete priority",
                 "parameters": [
                     {
-                        "type": "string",
+                        "type": "integer",
                         "description": "Priority ID",
                         "name": "id",
                         "in": "path",
@@ -602,7 +840,19 @@
                         }
                     },
                     "400": {
-                        "description": "Service error",
+                        "description": "Invalid ID or service error",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Registration window is not active",
                         "schema": {
                             "$ref": "#/definitions/models.JsonErrorResponse"
                         }
@@ -610,7 +860,7 @@
                 }
             }
         },
-        "/api/registrations/active": {
+        "/registrations/active": {
             "get": {
                 "security": [
                     {
@@ -708,7 +958,7 @@
                 }
             }
         },
-        "/api/registrations/active/{id}": {
+        "/registrations/active/{id}": {
             "put": {
                 "security": [
                     {
@@ -822,7 +1072,7 @@
                 }
             }
         },
-        "/api/registrations/inactive": {
+        "/registrations/inactive": {
             "get": {
                 "security": [
                     {
@@ -878,14 +1128,14 @@
                 }
             }
         },
-        "/api/student/choosable-subject": {
+        "/student/choosable-subjects": {
             "get": {
                 "security": [
                     {
                         "BearerAuth": []
                     }
                 ],
-                "description": "Retrieves a list of subjects that a student can choose",
+                "description": "Retrieves a list of subjects that the authenticated student can choose for their assigned course and current semester (excluding already passed subjects and subjects with unmet prerequisites).",
                 "produces": [
                     "application/json"
                 ],
@@ -910,35 +1160,36 @@
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/definitions/models.JsonChoosableSubjectResponse"
-                            }
+                            "$ref": "#/definitions/models.JsonChoosableSubjectResponse"
                         }
                     },
                     "400": {
-                        "description": "Error returned will be 'Specify subject type.'",
+                        "description": "Invalid/missing subjectType or student is not assigned to a course",
                         "schema": {
                             "$ref": "#/definitions/models.JsonErrorResponse"
                         }
                     },
-                    "403": {
+                    "401": {
                         "description": "Error returned will be: 'Unauthorized from access.'",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
                         "schema": {
                             "$ref": "#/definitions/models.JsonErrorResponse"
                         }
                     }
                 }
-            }
-        },
-        "/api/student/choosable-subjects": {
+            },
             "post": {
                 "security": [
                     {
                         "BearerAuth": []
                     }
                 ],
-                "description": "Adds a subject to a faculty's choosable subjects. The response message includes the created ID.",
+                "description": "Adds a subject to a course's choosable subjects. The response message includes the created ID. Non-student roles only. `subject_type`: 1 = professional, 2 = free.",
                 "consumes": [
                     "application/json"
                 ],
@@ -968,13 +1219,31 @@
                         }
                     },
                     "400": {
-                        "description": "Invalid payload or subject already exists for this faculty",
+                        "description": "Invalid payload",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
                         "schema": {
                             "$ref": "#/definitions/models.JsonErrorResponse"
                         }
                     },
                     "404": {
-                        "description": "Subject or faculty not found",
+                        "description": "Course or subject not found",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "This subject is already configured for this course.",
                         "schema": {
                             "$ref": "#/definitions/models.JsonErrorResponse"
                         }
@@ -993,7 +1262,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Deletes the specified choosable subject. Provide its ID as a query parameter.",
+                "description": "Deletes the specified choosable subject. Provide its ID as a query parameter. Non-student roles only.",
                 "produces": [
                     "application/json"
                 ],
@@ -1023,6 +1292,18 @@
                             "$ref": "#/definitions/models.JsonErrorResponse"
                         }
                     },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
                     "404": {
                         "description": "Choosable subject not found",
                         "schema": {
@@ -1043,7 +1324,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Updates exactly one field on a choosable subject. Include the ID as a query parameter and provide exactly one editable field in the JSON body; other fields may be omitted.",
+                "description": "Updates one or more fields on a choosable subject. Include the ID as a query parameter and provide at least one editable field in the JSON body. Non-student roles only. `subject_type`: 1 = professional, 2 = free.",
                 "consumes": [
                     "application/json"
                 ],
@@ -1063,7 +1344,7 @@
                         "required": true
                     },
                     {
-                        "description": "Provide exactly one field to update",
+                        "description": "Fields to update",
                         "name": "request",
                         "in": "body",
                         "required": true,
@@ -1080,19 +1361,31 @@
                         }
                     },
                     "400": {
-                        "description": "Missing or invalid ID, invalid payload, or not exactly one update field provided",
+                        "description": "Missing or invalid ID, invalid payload, or no fields provided to update",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
                         "schema": {
                             "$ref": "#/definitions/models.JsonErrorResponse"
                         }
                     },
                     "404": {
-                        "description": "Choosable subject, faculty, or subject not found",
+                        "description": "Choosable subject, course, or subject not found",
                         "schema": {
                             "$ref": "#/definitions/models.JsonErrorResponse"
                         }
                     },
                     "409": {
-                        "description": "Subject already exists for this faculty",
+                        "description": "This subject is already configured for this course.",
                         "schema": {
                             "$ref": "#/definitions/models.JsonErrorResponse"
                         }
@@ -1106,14 +1399,14 @@
                 }
             }
         },
-        "/api/student/subject-allowance": {
+        "/student/subject-allowance": {
             "get": {
                 "security": [
                     {
                         "BearerAuth": []
                     }
                 ],
-                "description": "Retrieves the subject slot allowances assigned to the authenticated student.",
+                "description": "Retrieves the subject slot allowances assigned to the authenticated student for their current semester.",
                 "produces": [
                     "application/json"
                 ],
@@ -1134,6 +1427,12 @@
                             "$ref": "#/definitions/models.JsonErrorResponse"
                         }
                     },
+                    "404": {
+                        "description": "Allowance not found for current semester",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
                     "500": {
                         "description": "Error returned will be 'failed to fetch student subject allowance'",
                         "schema": {
@@ -1143,9 +1442,9 @@
                 }
             }
         },
-        "/api/subjects": {
+        "/subjects": {
             "get": {
-                "description": "Retrieves a list of all available subjects, with optional query filters",
+                "description": "Retrieves a paginated list of subjects, with optional filtering by faculty ID, course ID, or both, plus partial subject name.",
                 "produces": [
                     "application/json"
                 ],
@@ -1155,15 +1454,35 @@
                 "summary": "Get all subjects",
                 "parameters": [
                     {
-                        "type": "string",
-                        "description": "Filter by faculty",
+                        "type": "integer",
+                        "description": "Filter by faculty ID",
                         "name": "faculty",
                         "in": "query"
                     },
                     {
+                        "type": "integer",
+                        "description": "Filter by course ID",
+                        "name": "course",
+                        "in": "query"
+                    },
+                    {
                         "type": "string",
-                        "description": "Filter by subject name",
+                        "description": "Filter by subject name (case-insensitive)",
                         "name": "name",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 1,
+                        "description": "Page number",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 10,
+                        "description": "Items per page (max 100)",
+                        "name": "page_size",
                         "in": "query"
                     }
                 ],
@@ -1171,10 +1490,13 @@
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/definitions/models.JsonGetSubjectsResponse"
-                            }
+                            "$ref": "#/definitions/models.JsonGetSubjectsResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid faculty or course ID",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
                         }
                     },
                     "500": {
@@ -1191,7 +1513,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Creates a new subject.",
+                "description": "Creates a new subject under a course. Non-student roles only.",
                 "consumes": [
                     "application/json"
                 ],
@@ -1226,6 +1548,18 @@
                             "$ref": "#/definitions/models.JsonErrorResponse"
                         }
                     },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
                     "500": {
                         "description": "Failed to create the subject.",
                         "schema": {
@@ -1240,7 +1574,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Deletes a subject by ID.",
+                "description": "Deletes a subject by query ID. Non-student roles only.",
                 "produces": [
                     "application/json"
                 ],
@@ -1259,13 +1593,25 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Subject successfully deleted.",
+                        "description": "Subject succesfully deleted!",
                         "schema": {
                             "$ref": "#/definitions/models.JsonSuccesfulResponse"
                         }
                     },
                     "400": {
                         "description": "Subject ID is missing or invalid.",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
                         "schema": {
                             "$ref": "#/definitions/models.JsonErrorResponse"
                         }
@@ -1290,7 +1636,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Updates exactly one subject field per request.",
+                "description": "Partially updates one or more fields on a subject by query ID. Non-student roles only.",
                 "consumes": [
                     "application/json"
                 ],
@@ -1310,7 +1656,7 @@
                         "required": true
                     },
                     {
-                        "description": "Provide exactly one field to update",
+                        "description": "Fields to update",
                         "name": "subject",
                         "in": "body",
                         "required": true,
@@ -1321,13 +1667,25 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Subject successfully edited.",
+                        "description": "Subject succesfully edited!",
                         "schema": {
                             "$ref": "#/definitions/models.JsonSuccesfulResponse"
                         }
                     },
                     "400": {
-                        "description": "Subject ID is missing or invalid, payload is invalid, or not exactly one field was provided.",
+                        "description": "Subject ID is missing or invalid, payload is invalid, or no fields to update.",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
                         "schema": {
                             "$ref": "#/definitions/models.JsonErrorResponse"
                         }
@@ -1347,187 +1705,14 @@
                 }
             }
         },
-        "/api/subjects/prerequisites": {
+        "/user": {
             "post": {
                 "security": [
                     {
                         "BearerAuth": []
                     }
                 ],
-                "description": "Adds a prerequisite subject to a subject.",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "subjects"
-                ],
-                "summary": "Add a prerequisite",
-                "parameters": [
-                    {
-                        "description": "Prerequisite data",
-                        "name": "prerequisiteRequest",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/models.AddSubjectPrerequisiteRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "201": {
-                        "description": "Created",
-                        "schema": {
-                            "$ref": "#/definitions/models.JsonSuccesfulResponse"
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid request or prerequisite already exists",
-                        "schema": {
-                            "$ref": "#/definitions/models.JsonErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "Error returned will be 'Unauthorized from access.'",
-                        "schema": {
-                            "$ref": "#/definitions/models.JsonErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "$ref": "#/definitions/models.JsonErrorResponse"
-                        }
-                    }
-                }
-            },
-            "delete": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Removes a prerequisite from a subject.",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "subjects"
-                ],
-                "summary": "Delete a prerequisite",
-                "parameters": [
-                    {
-                        "description": "Prerequisite identifiers",
-                        "name": "prerequisiteRequest",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/models.DeleteSubjectPrerequisiteRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/models.JsonSuccesfulResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "Error returned will be 'Unauthorized from access.'",
-                        "schema": {
-                            "$ref": "#/definitions/models.JsonErrorResponse"
-                        }
-                    },
-                    "404": {
-                        "description": "Prerequisite does not exist",
-                        "schema": {
-                            "$ref": "#/definitions/models.JsonErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "$ref": "#/definitions/models.JsonErrorResponse"
-                        }
-                    }
-                }
-            },
-            "patch": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Changes a prerequisite's bucket or moves it to another subject.",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "subjects"
-                ],
-                "summary": "Edit a prerequisite",
-                "parameters": [
-                    {
-                        "description": "Provide exactly one update field: new_bucket_id OR new_prerequisite_id",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/models.EditSubjectPrerequisiteRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/models.JsonSuccesfulResponse"
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid request or prerequisite already exists for the destination subject",
-                        "schema": {
-                            "$ref": "#/definitions/models.JsonErrorResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "Error returned will be 'Unauthorized from access.'",
-                        "schema": {
-                            "$ref": "#/definitions/models.JsonErrorResponse"
-                        }
-                    },
-                    "404": {
-                        "description": "Prerequisite does not exist",
-                        "schema": {
-                            "$ref": "#/definitions/models.JsonErrorResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "$ref": "#/definitions/models.JsonErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/api/user": {
-            "post": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Creates a new user in the system. Requires Admin privileges.",
+                "description": "Creates a new user in the system. Requires Admin privileges. Role assignment rules: `coordinator` requires `course_ids` (`[]uint`) only; `manager` requires `course_id` only; `student` requires `course_id` and `student_status` (no `course_ids`); `admin` must not have `course_id`, `course_ids`, or `student_status`.",
                 "consumes": [
                     "application/json"
                 ],
@@ -1561,11 +1746,29 @@
                         "schema": {
                             "$ref": "#/definitions/models.JsonErrorResponse"
                         }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
                     }
                 }
             }
         },
-        "/api/user/{id}": {
+        "/user/{id}": {
             "delete": {
                 "security": [
                     {
@@ -1582,7 +1785,7 @@
                 "summary": "Delete a user",
                 "parameters": [
                     {
-                        "type": "string",
+                        "type": "integer",
                         "description": "User ID",
                         "name": "id",
                         "in": "path",
@@ -1591,13 +1794,37 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "User deleted succesfully!",
+                        "description": "User deleted successfully!",
                         "schema": {
                             "$ref": "#/definitions/models.JsonSuccesfulResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
                         "schema": {
                             "$ref": "#/definitions/models.JsonErrorResponse"
                         }
@@ -1610,7 +1837,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Updates an existing user by ID. Requires Admin privileges.",
+                "description": "Updates an existing user by ID. Requires Admin privileges. Changing a user's role clears fields disallowed for the new role; required fields for the new role must be present or included in the request.",
                 "consumes": [
                     "application/json"
                 ],
@@ -1623,7 +1850,7 @@
                 "summary": "Edit a user",
                 "parameters": [
                     {
-                        "type": "string",
+                        "type": "integer",
                         "description": "User ID",
                         "name": "id",
                         "in": "path",
@@ -1641,7 +1868,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "User edited succesfully!",
+                        "description": "User edited successfully!",
                         "schema": {
                             "$ref": "#/definitions/models.JsonSuccesfulResponse"
                         }
@@ -1651,11 +1878,35 @@
                         "schema": {
                             "$ref": "#/definitions/models.JsonErrorResponse"
                         }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
                     }
                 }
             }
         },
-        "/api/users": {
+        "/users": {
             "get": {
                 "security": [
                     {
@@ -1677,30 +1928,22 @@
                             "$ref": "#/definitions/models.JsonGetUsersResponse"
                         }
                     },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
                             "$ref": "#/definitions/models.JsonErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/ping": {
-            "get": {
-                "description": "Returns a Pong message to check if the server is alive",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "system"
-                ],
-                "summary": "Ping the server",
-                "responses": {
-                    "200": {
-                        "description": "Pong!",
-                        "schema": {
-                            "$ref": "#/definitions/models.JsonSuccesfulResponse"
                         }
                     }
                 }
@@ -1725,7 +1968,7 @@
         "models.AddChoosableSubjectRequest": {
             "type": "object",
             "properties": {
-                "faculty_id": {
+                "course_id": {
                     "type": "integer"
                 },
                 "from_semester": {
@@ -1735,7 +1978,8 @@
                     "type": "integer"
                 },
                 "subject_type": {
-                    "type": "integer"
+                    "type": "string",
+                    "example": "professional"
                 },
                 "to_semester": {
                     "type": "integer"
@@ -1759,21 +2003,21 @@
         "models.AddSubjectRequest": {
             "type": "object",
             "required": [
+                "course_id",
                 "credit",
                 "description",
-                "faculty_id",
                 "name"
             ],
             "properties": {
+                "course_id": {
+                    "type": "integer"
+                },
                 "credit": {
                     "type": "integer"
                 },
                 "description": {
                     "type": "string",
                     "maxLength": 255
-                },
-                "faculty_id": {
-                    "type": "integer"
                 },
                 "name": {
                     "type": "string",
@@ -1787,14 +2031,34 @@
         "models.ChoosableSubjectResponse": {
             "type": "object",
             "properties": {
-                "subjectData": {
+                "subject_data": {
                     "$ref": "#/definitions/models.Subject"
                 },
-                "subjectGroups": {
+                "subject_groups": {
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/models.SubjectGroup"
                     }
+                }
+            }
+        },
+        "models.Course": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "faculty": {
+                    "$ref": "#/definitions/models.Faculty"
+                },
+                "faculty_id": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
                 }
             }
         },
@@ -1812,7 +2076,7 @@
         "models.EditChoosableSubjectRequest": {
             "type": "object",
             "properties": {
-                "faculty_id": {
+                "course_id": {
                     "type": "integer"
                 },
                 "from_semester": {
@@ -1822,7 +2086,8 @@
                     "type": "integer"
                 },
                 "subject_type": {
-                    "type": "integer"
+                    "type": "string",
+                    "example": "professional"
                 },
                 "to_semester": {
                     "type": "integer"
@@ -1849,15 +2114,15 @@
         "models.EditSubjectRequest": {
             "type": "object",
             "properties": {
+                "course_id": {
+                    "type": "integer"
+                },
                 "credit": {
                     "type": "integer"
                 },
                 "description": {
                     "type": "string",
                     "maxLength": 255
-                },
-                "faculty_id": {
-                    "type": "integer"
                 },
                 "name": {
                     "type": "string",
@@ -1871,6 +2136,15 @@
         "models.EditUserRequest": {
             "type": "object",
             "properties": {
+                "course_id": {
+                    "type": "integer"
+                },
+                "course_ids": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
                 "email": {
                     "type": "string",
                     "example": "student@example.com"
@@ -1881,7 +2155,7 @@
                 },
                 "gender": {
                     "type": "string",
-                    "example": "active"
+                    "example": "male"
                 },
                 "last_name": {
                     "type": "string",
@@ -1924,7 +2198,7 @@
                     "type": "string",
                     "example": "კომპიუტერული მეცნიერება და IT"
                 },
-                "photoURL": {
+                "photo_url": {
                     "type": "string",
                     "example": "http://url_to_photo"
                 }
@@ -2061,7 +2335,10 @@
                     "example": "Overview list fetched succesfully!"
                 },
                 "overview": {
-                    "$ref": "#/definitions/models.SubjectStudentOverviewResponse"
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.SubjectStudentOverviewResponse"
+                    }
                 }
             }
         },
@@ -2200,6 +2477,15 @@
         "models.LoginUserResponse": {
             "type": "object",
             "properties": {
+                "course_id": {
+                    "type": "integer"
+                },
+                "course_ids": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
                 "email": {
                     "type": "string",
                     "example": "student@example.com"
@@ -2222,7 +2508,7 @@
                 },
                 "role": {
                     "type": "string",
-                    "example": "1"
+                    "example": "student"
                 },
                 "student_status": {
                     "type": "string",
@@ -2256,6 +2542,15 @@
                 "password"
             ],
             "properties": {
+                "course_id": {
+                    "type": "integer"
+                },
+                "course_ids": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
                 "email": {
                     "type": "string",
                     "example": "student@example.com"
@@ -2266,7 +2561,7 @@
                 },
                 "gender": {
                     "type": "string",
-                    "example": "active"
+                    "example": "male"
                 },
                 "last_name": {
                     "type": "string",
@@ -2335,9 +2630,15 @@
                     "type": "integer",
                     "example": 1
                 },
+                "student": {
+                    "$ref": "#/definitions/models.StudentSummary"
+                },
                 "student_id": {
                     "type": "integer",
                     "example": 2
+                },
+                "subject_group": {
+                    "$ref": "#/definitions/models.SubjectGroup"
                 },
                 "subject_group_id": {
                     "type": "integer",
@@ -2370,31 +2671,43 @@
                 }
             }
         },
+        "models.StudentSummary": {
+            "type": "object",
+            "properties": {
+                "first_name": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "last_name": {
+                    "type": "string"
+                }
+            }
+        },
         "models.Subject": {
             "type": "object",
             "properties": {
+                "course": {
+                    "$ref": "#/definitions/models.Course"
+                },
+                "course_id": {
+                    "type": "integer"
+                },
                 "credit": {
-                    "type": "integer",
-                    "example": 8
+                    "type": "integer"
                 },
                 "description": {
-                    "type": "string",
-                    "example": "საგნის აღწერა"
-                },
-                "facultyID": {
-                    "type": "integer",
-                    "example": 1
+                    "type": "string"
                 },
                 "id": {
                     "type": "integer"
                 },
                 "name": {
-                    "type": "string",
-                    "example": "კომპიუტერული მეცნიერება"
+                    "type": "string"
                 },
-                "syllabusPdfURL": {
-                    "type": "string",
-                    "example": "http://link_to_syllabus_pdf"
+                "syllabus_pdf_url": {
+                    "type": "string"
                 }
             }
         },
@@ -2407,29 +2720,29 @@
                 "from": {
                     "type": "string"
                 },
-                "groupNo": {
+                "group_no": {
                     "type": "integer"
                 },
                 "id": {
                     "type": "integer"
                 },
-                "lectureType": {
+                "lecture_type": {
                     "type": "string",
                     "example": "lecture"
                 },
                 "lecturer": {
                     "$ref": "#/definitions/models.Lecturer"
                 },
-                "lecturerId": {
+                "lecturer_id": {
                     "type": "integer"
                 },
-                "maxStudent": {
+                "max_student": {
                     "type": "integer"
                 },
                 "subject": {
                     "$ref": "#/definitions/models.Subject"
                 },
-                "subjectId": {
+                "subject_id": {
                     "type": "integer"
                 },
                 "to": {
@@ -2477,12 +2790,17 @@
         "models.Users": {
             "type": "object",
             "properties": {
+                "course_id": {
+                    "type": "integer"
+                },
+                "course_ids": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
                 "email": {
                     "type": "string"
-                },
-                "faculty_id": {
-                    "type": "integer",
-                    "example": 1
                 },
                 "first_name": {
                     "type": "string"

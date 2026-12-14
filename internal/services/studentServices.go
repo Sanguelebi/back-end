@@ -120,22 +120,20 @@ func GetStudentChoosableSubjectsService(app *config.AppData, studentID uint, sub
 
 	// Fetch the student
 	var student models.Users
-	if err := app.DB.Select("faculty_id").First(&student, studentID).Error; err != nil {
+	if err := app.DB.Select("course_id").First(&student, studentID).Error; err != nil {
 		return http.StatusInternalServerError, nil, err
 	}
 
-	// Safety check just in case a student somehow has no faculty assigned
-	if student.FacultyID == nil {
-		return http.StatusBadRequest, nil, fmt.Errorf("student is not assigned to a faculty")
+	if student.CourseID == nil {
+		return http.StatusBadRequest, nil, fmt.Errorf("student is not assigned to a course")
 	}
 
-	// Fetch initially ChoosableSubjects within the calculated semester bounds
 	var choosableSubjects []models.ChoosableSubjects
 	err = app.DB.
 		Where("subject_type = ?", subjectType).
 		Where("from_semester <= ?", currentSemester).
 		Where("to_semester >= ?", currentSemester).
-		Where("faculty_id = ?", *student.FacultyID).
+		Where("course_id = ?", *student.CourseID).
 		Preload("Subject").
 		Find(&choosableSubjects).Error
 
@@ -176,9 +174,17 @@ func AddStudentChoosableSubjectService(
 	app *config.AppData,
 	req models.AddChoosableSubjectRequest,
 ) (int, *uint, error) {
-	// If the subject even exists in the Subjects table, we are good.
+	var course models.Course
+	err := app.DB.First(&course, req.CourseID).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return http.StatusNotFound, nil, errors.New("Course with this ID not found.")
+	}
+	if err != nil {
+		return http.StatusInternalServerError, nil, err
+	}
+
 	var subject models.Subject
-	err := app.DB.First(&subject, "id = ?", &req.SubjectID).Error
+	err = app.DB.First(&subject, req.SubjectID).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return http.StatusNotFound, nil, errors.New("Subject with this ID not found.")
 	}
@@ -186,43 +192,30 @@ func AddStudentChoosableSubjectService(
 		return http.StatusInternalServerError, nil, err
 	}
 
-	// If the faculty exists in the Faculty table, we are good.
-	var faculty models.Faculty
-	err = app.DB.First(&faculty, "id = ?", &req.FacultyID).Error
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return http.StatusNotFound, nil,
-			errors.New("Faculty with this ID not found.")
-	}
-	if err != nil {
-		return http.StatusInternalServerError, nil, err
-	}
-
-	// Reject a subjectID and facultyID that are in ChoosableSubjects already.
 	var count int64
 	err = app.DB.Model(&models.ChoosableSubjects{}).
-		Where("faculty_id = ? AND subject_id = ?",
-			req.FacultyID,
-			req.SubjectID,
-		).Count(&count).Error
+		Where("course_id = ? AND subject_id = ?", req.CourseID, req.SubjectID).
+		Count(&count).Error
 	if err != nil {
 		return http.StatusInternalServerError, nil, err
 	}
 	if count > 0 {
-		return http.StatusBadRequest, nil,
-			errors.New("The subject for this faculty already exists.")
+		return http.StatusConflict, nil,
+			errors.New("This subject is already configured for this course.")
 	}
 
-	// We can safely create one.
 	choosableSubject := &models.ChoosableSubjects{
-		FacultyID:    req.FacultyID,
+		CourseID:     req.CourseID,
 		SubjectID:    req.SubjectID,
 		SubjectType:  models.SubjectType(req.SubjectType),
 		FromSemester: req.FromSemester,
 		ToSemester:   req.ToSemester,
 	}
+
 	if err := app.DB.Create(choosableSubject).Error; err != nil {
 		return http.StatusInternalServerError, nil, err
 	}
+
 	return http.StatusCreated, &choosableSubject.ID, nil
 }
 
@@ -231,9 +224,8 @@ func EditStudentChoosableSubjectService(
 	choosableSubjectID uint,
 	req models.EditChoosableSubjectRequest,
 ) (int, error) {
-	// Check if the choosable subject with this ID exists or not.
 	var choosableSubject models.ChoosableSubjects
-	err := app.DB.First(&choosableSubject, "id = ?", choosableSubjectID).Error
+	err := app.DB.First(&choosableSubject, choosableSubjectID).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return http.StatusNotFound,
 			errors.New("Choosable subject with this ID not found.")
@@ -244,31 +236,30 @@ func EditStudentChoosableSubjectService(
 
 	updates := map[string]any{}
 
-	if req.FacultyID != nil {
-		updates["faculty_id"] = *req.FacultyID
-
-		var faculty models.Faculty
-		err := app.DB.First(&faculty, "id = ?", *req.FacultyID).Error
+	if req.CourseID != nil {
+		var course models.Course
+		err := app.DB.First(&course, *req.CourseID).Error
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return http.StatusNotFound,
-				errors.New("Faculty with this ID not found.")
+			return http.StatusNotFound, errors.New("Course with this ID not found.")
 		}
 		if err != nil {
 			return http.StatusInternalServerError, err
 		}
+		updates["course_id"] = *req.CourseID
 	}
-	if req.SubjectID != nil {
-		updates["subject_id"] = *req.SubjectID
 
+	if req.SubjectID != nil {
 		var subject models.Subject
-		err := app.DB.First(&subject, "id = ?", *req.SubjectID).Error
+		err := app.DB.First(&subject, *req.SubjectID).Error
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return http.StatusNotFound, errors.New("Subject with this ID not found.")
 		}
 		if err != nil {
 			return http.StatusInternalServerError, err
 		}
+		updates["subject_id"] = *req.SubjectID
 	}
+
 	if req.SubjectType != nil {
 		updates["subject_type"] = *req.SubjectType
 	}
@@ -283,11 +274,10 @@ func EditStudentChoosableSubjectService(
 		return http.StatusBadRequest, errors.New("No fields provided to update.")
 	}
 
-	// Check the resulting faculty/subject pair, excluding this row.
-	facultyID := choosableSubject.FacultyID
+	courseID := choosableSubject.CourseID
 	subjectID := choosableSubject.SubjectID
-	if req.FacultyID != nil {
-		facultyID = *req.FacultyID
+	if req.CourseID != nil {
+		courseID = *req.CourseID
 	}
 	if req.SubjectID != nil {
 		subjectID = *req.SubjectID
@@ -296,8 +286,8 @@ func EditStudentChoosableSubjectService(
 	var count int64
 	err = app.DB.Model(&models.ChoosableSubjects{}).
 		Where(
-			"faculty_id = ? AND subject_id = ? AND id <> ?",
-			facultyID,
+			"course_id = ? AND subject_id = ? AND id <> ?",
+			courseID,
 			subjectID,
 			choosableSubjectID,
 		).
@@ -306,7 +296,8 @@ func EditStudentChoosableSubjectService(
 		return http.StatusInternalServerError, err
 	}
 	if count > 0 {
-		return http.StatusConflict, errors.New("The subject for this faculty already exists.")
+		return http.StatusConflict,
+			errors.New("This subject is already configured for this course.")
 	}
 
 	result := app.DB.Model(&models.ChoosableSubjects{}).
@@ -316,7 +307,8 @@ func EditStudentChoosableSubjectService(
 		return http.StatusInternalServerError, result.Error
 	}
 	if result.RowsAffected == 0 {
-		return http.StatusNotFound, errors.New("Choosable subject with this ID not found.")
+		return http.StatusNotFound,
+			errors.New("Choosable subject with this ID not found.")
 	}
 
 	return http.StatusOK, nil

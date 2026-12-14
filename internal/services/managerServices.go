@@ -12,7 +12,7 @@ import (
 
 func GetSubjectStudentOverviewService(app *config.AppData, managerId uint) (int, []models.SubjectStudentOverviewResponse, error) {
 	var manager models.Users
-	err := app.DB.Select("id", "faculty_id").First(&manager, managerId).Error
+	err := app.DB.Select("id", "course_id").First(&manager, managerId).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return http.StatusOK, make([]models.SubjectStudentOverviewResponse, 0), nil
@@ -20,14 +20,14 @@ func GetSubjectStudentOverviewService(app *config.AppData, managerId uint) (int,
 		return http.StatusInternalServerError, nil, fmt.Errorf("failed to fetch manager: %w", err)
 	}
 
-	if manager.FacultyID == nil {
-		return http.StatusBadRequest, nil, fmt.Errorf("manager does not have a faculty assigned")
+	if manager.CourseID == nil {
+		return http.StatusBadRequest, nil, fmt.Errorf("manager does not have a course assigned")
 	}
 
-	// Fetch all subjects belonging to the manager's faculty
+	// Fetch all subjects belonging to the manager's course
 	var subjects []models.Subject
-	if err := app.DB.Where("faculty_id = ?", *manager.FacultyID).Find(&subjects).Error; err != nil {
-		return http.StatusInternalServerError, nil, fmt.Errorf("failed to fetch faculty subjects: %w", err)
+	if err := app.DB.Where("course_id = ?", *manager.CourseID).Find(&subjects).Error; err != nil {
+		return http.StatusInternalServerError, nil, fmt.Errorf("failed to fetch course subjects: %w", err)
 	}
 
 	if len(subjects) == 0 {

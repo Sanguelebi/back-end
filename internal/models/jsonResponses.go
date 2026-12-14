@@ -64,8 +64,8 @@ type JsonGetPrioritiesResponse struct {
 
 // ===== MANAGER =====
 type JsonGetSubjectStudentOverviewResponse struct {
-	Message  string                         `json:"message" example:"Overview list fetched succesfully!"`
-	Overview SubjectStudentOverviewResponse `json:"overview"`
+	Message  string                           `json:"message" example:"Overview list fetched succesfully!"`
+	Overview []SubjectStudentOverviewResponse `json:"overview"`
 }
 
 // ====== COORDINATOR ======

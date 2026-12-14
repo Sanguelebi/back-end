@@ -15,8 +15,28 @@ import (
 
 func GetAllSubjectsHandler(db *gorm.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		faculty := c.Query("faculty")
-		course := c.Query("course")
+		var facultyID *uint
+		if raw := c.Query("faculty"); raw != "" {
+			parsed, err := strconv.ParseUint(raw, 10, 64)
+			if err != nil || parsed == 0 {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid faculty ID."})
+				return
+			}
+			id := uint(parsed)
+			facultyID = &id
+		}
+
+		var courseID *uint
+		if raw := c.Query("course"); raw != "" {
+			parsed, err := strconv.ParseUint(raw, 10, 64)
+			if err != nil || parsed == 0 {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid course ID."})
+				return
+			}
+			id := uint(parsed)
+			courseID = &id
+		}
+
 		name := c.Query("name")
 
 		page, err := strconv.Atoi(c.DefaultQuery("page", "1"))
@@ -30,7 +50,7 @@ func GetAllSubjectsHandler(db *gorm.DB) gin.HandlerFunc {
 		}
 
 		subjects, hasMore, err := services.GetAllSubjectsService(
-			db, faculty, course, name, page, pageSize,
+			db, facultyID, courseID, name, page, pageSize,
 		)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
@@ -39,7 +59,8 @@ func GetAllSubjectsHandler(db *gorm.DB) gin.HandlerFunc {
 
 		c.JSON(http.StatusOK, gin.H{
 			"message":  "Got subjects succesfully!",
-			"subjects": subjects, "has_more": hasMore,
+			"subjects": subjects,
+			"has_more": hasMore,
 		})
 	}
 }

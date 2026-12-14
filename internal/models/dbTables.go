@@ -42,10 +42,10 @@ func (s Semester) Year() int {
 }
 
 type Faculty struct {
-	ID          uint    `gorm:"primaryKey;autoIncrement" example:"1"`
-	Name        string  `gorm:"type:varchar(255);not null" example:"კომპიუტერული მეცნიერება და IT"`
-	Description string  `gorm:"type:varchar(255);not null" example:"კომპიუტერული მეცნიერების, პროგრამული ინჟინერიისა და ინფორმაციული ტექნოლოგიების ფაკულტეტი"`
-	PhotoURL    *string `gorm:"type:text" example:"http://url_to_photo"`
+	ID          uint    `gorm:"primaryKey;autoIncrement" json:"id" example:"1"`
+	Name        string  `gorm:"type:varchar(255);not null" json:"name" example:"კომპიუტერული მეცნიერება და IT"`
+	Description string  `gorm:"type:varchar(255);not null" json:"description" example:"კომპიუტერული მეცნიერების, პროგრამული ინჟინერიისა და ინფორმაციული ტექნოლოგიების ფაკულტეტი"`
+	PhotoURL    *string `gorm:"type:text" json:"photo_url,omitempty" example:"http://url_to_photo"`
 }
 
 type StudentStatus int
@@ -80,10 +80,10 @@ func (s *StudentStatus) UnmarshalJSON(data []byte) error {
 		*s = Active
 	case "inactive":
 		*s = Inactive
-	case "academicPause":
+	case "academicpause":
 		*s = AcademicPause
 	default:
-		return fmt.Errorf("Invalid Student Status provided: %q", s)
+		return fmt.Errorf("Invalid Student Status provided: %q", str)
 	}
 	return nil
 }
@@ -143,8 +143,9 @@ type Users struct {
 	PhoneNumber   string         `gorm:"type:varchar(255);not null" json:"phone_number"`
 	PhotoUrl      string         `gorm:"type:text;not null" json:"photo_url"`
 	StudentStatus *StudentStatus `gorm:"type:smallint" json:"student_status" swaggertype:"string" example:"active"`
-	FacultyID     *uint          `gorm:"type:integer" json:"faculty_id" example:"1"`
-	Faculty       *Faculty       `gorm:"foreignKey:FacultyID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT;" json:"-"`
+
+	CourseID  *uint  `gorm:"type:integer" json:"course_id,omitempty"`
+	CourseIDs []uint `gorm:"-" json:"course_ids,omitempty"`
 }
 
 type Course struct {
@@ -152,10 +153,17 @@ type Course struct {
 	Name        string `gorm:"type:varchar(255);not null;uniqueIndex:ux_courses_faculty_name,priority:2" json:"name"`
 	Description string `gorm:"type:text" json:"description"`
 
-	FacultyID uint    `gorm:"type:integer;not null;uniqueIndex:ux_courses_faculty_name,priority:1;index" json:"faculty_id"`
-	Faculty   Faculty `gorm:"foreignKey:FacultyID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT;" json:"faculty,omitempty"`
+	FacultyID uint     `gorm:"type:integer;not null;uniqueIndex:ux_courses_faculty_name,priority:1;index" json:"faculty_id"`
+	Faculty   *Faculty `gorm:"foreignKey:FacultyID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT;" json:"faculty,omitempty"`
 
 	Subjects []Subject `gorm:"foreignKey:CourseID" json:"-"`
+}
+
+type CoordinatorCourse struct {
+	UserID   uint   `gorm:"primaryKey"`
+	CourseID uint   `gorm:"primaryKey"`
+	User     Users  `gorm:"foreignKey:UserID;constraint:OnUpdate:CASCADE,OnDelete:CASCADE;" json:"-"`
+	Course   Course `gorm:"foreignKey:CourseID;constraint:OnUpdate:CASCADE,OnDelete:CASCADE;" json:"-"`
 }
 
 type Subject struct {
@@ -164,8 +172,8 @@ type Subject struct {
 	Description string `gorm:"type:varchar(255);not null" json:"description"`
 	Credit      int32  `gorm:"type:integer;not null" json:"credit"`
 
-	CourseID uint   `gorm:"type:integer;not null;index" json:"course_id"`
-	Course   Course `gorm:"foreignKey:CourseID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT;" json:"course,omitempty"`
+	CourseID uint    `gorm:"type:integer;not null;index" json:"course_id"`
+	Course   *Course `gorm:"foreignKey:CourseID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT;" json:"course,omitempty"`
 
 	SyllabusPdfURL *string `gorm:"type:text" json:"syllabus_pdf_url,omitempty"`
 }
@@ -238,13 +246,18 @@ func (s *SubjectType) UnmarshalJSON(data []byte) error {
 }
 
 type ChoosableSubjects struct {
-	ID           uint        `gorm:"primaryKey;autoIncrement"`
-	FacultyID    uint        `gorm:"type:integer;not null"`
-	Faculty      Faculty     `gorm:"foreignKey:FacultyID;constraint:OnUpdate:CASCADE,OnDelete:CASCADE;"`
-	SubjectID    uint        `gorm:"type:integer;not null"`
-	Subject      Subject     `gorm:"foreignKey:SubjectID;constraint:OnUpdate:CASCADE,OnDelete:CASCADE;"`
+	ID uint `gorm:"primaryKey;autoIncrement"`
+
+	// The course whose students can choose this subject.
+	CourseID uint   `gorm:"type:integer;not null;uniqueIndex:ux_course_subject,priority:1"`
+	Course   Course `gorm:"foreignKey:CourseID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT;"`
+
+	// The subject, which may belong to a different course.
+	SubjectID uint    `gorm:"type:integer;not null;uniqueIndex:ux_course_subject,priority:2"`
+	Subject   Subject `gorm:"foreignKey:SubjectID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT;"`
+
 	SubjectType  SubjectType `gorm:"type:smallint;not null"`
-	FromSemester Semester    `gorm:"type:smallint;not null;check:from_semester BETWEEN 1 AND 16;"`
+	FromSemester Semester    `gorm:"type:smallint;not null;check:from_semester BETWEEN 1 AND 16"`
 	ToSemester   Semester    `gorm:"type:smallint;not null;check:to_semester BETWEEN 1 AND 16;check:to_semester >= from_semester"`
 }
 
@@ -354,29 +367,40 @@ func (l LectureType) MarshalJSON() ([]byte, error) {
 }
 
 type SubjectGroup struct {
-	ID          uint        `gorm:"primaryKey;autoIncrement"`
-	GroupNo     int16       `gorm:"type:smallint;not null"`
-	SubjectId   uint        `gorm:"type:integer;not null"`
-	Subject     Subject     `gorm:"foreignKey:SubjectId;constraint:OnUpdate:CASCADE,OnDelete:CASCADE;"`
-	Day         int8        `gorm:"type:smallint;not null"`
-	From        string      `gorm:"type:varchar(5);not null"`
-	To          string      `gorm:"type:varchar(5);not null"`
-	MaxStudent  int8        `gorm:"type:smallint;not null"`
-	LectureType LectureType `gorm:"type:smallint;not null" swaggertype:"string" example:"lecture"`
-	LecturerId  uint        `gorm:"type:integer;not null"`
-	Lecturer    Lecturer    `gorm:"foreignKey:LecturerId;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT;"`
+	ID          uint        `gorm:"primaryKey;autoIncrement" json:"id"`
+	GroupNo     int16       `gorm:"type:smallint;not null" json:"group_no"`
+	SubjectId   uint        `gorm:"type:integer;not null" json:"subject_id"`
+	Subject     *Subject    `gorm:"foreignKey:SubjectId;constraint:OnUpdate:CASCADE,OnDelete:CASCADE;" json:"subject,omitempty"`
+	Day         int8        `gorm:"type:smallint;not null" json:"day"`
+	From        string      `gorm:"type:varchar(5);not null" json:"from"`
+	To          string      `gorm:"type:varchar(5);not null" json:"to"`
+	MaxStudent  int8        `gorm:"type:smallint;not null" json:"max_student"`
+	LectureType LectureType `gorm:"type:smallint;not null" swaggertype:"string" example:"lecture" json:"lecture_type"`
+	LecturerId  uint        `gorm:"type:integer;not null" json:"lecturer_id"`
+	Lecturer    Lecturer    `gorm:"foreignKey:LecturerId;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT;" json:"lecturer"`
+}
+
+type StudentSummary struct {
+	ID        uint   `gorm:"column:id" json:"id"`
+	FirstName string `gorm:"column:first_name" json:"first_name"`
+	LastName  string `gorm:"column:last_name" json:"last_name"`
+}
+
+func (StudentSummary) TableName() string {
+	return "users"
 }
 
 type StudentPriorityList struct {
-	ID             uint         `gorm:"primaryKey;autoIncrement" json:"id" example:"1"`
-	Priority       int16        `gorm:"type:smallint;not null" json:"priority" example:"1"`
-	SlotID         uint         `gorm:"type:integer;not null" json:"slot_id" example:"1"`
-	SubjectGroupId uint         `gorm:"type:integer;not null" json:"subject_group_id" example:"2"`
-	SubjectGroup   SubjectGroup `gorm:"foreignKey:SubjectGroupId;constraint:OnUpdate:CASCADE,OnDelete:CASCADE;" json:"-"`
-	StudentId      uint         `gorm:"type:integer;not null" json:"student_id" example:"2"`
-	Student        Users        `gorm:"foreignKey:StudentId;constraint:OnUpdate:CASCADE,OnDelete:CASCADE;" json:"-"`
-	Confirm        bool         `gorm:"type:boolean;default:false" json:"confirm" example:"false"`
-	SubjectType    SubjectType  `gorm:"type:smallint;not null" json:"subject_type" swaggertype:"string" example:"professional"`
+	ID             uint            `gorm:"primaryKey;autoIncrement" json:"id" example:"1"`
+	Priority       int16           `gorm:"type:smallint;not null" json:"priority" example:"1"`
+	SlotID         uint            `gorm:"type:integer;not null" json:"slot_id" example:"1"`
+	SubjectGroupId uint            `gorm:"type:integer;not null" json:"subject_group_id" example:"2"`
+	SubjectGroup   SubjectGroup    `gorm:"foreignKey:SubjectGroupId;constraint:OnUpdate:CASCADE,OnDelete:CASCADE;" json:"subject_group"`
+	StudentId      uint            `gorm:"type:integer;not null" json:"student_id" example:"2"`
+	Student        Users           `gorm:"foreignKey:StudentId;constraint:OnUpdate:CASCADE,OnDelete:CASCADE;" json:"-"`
+	StudentInfo    *StudentSummary `gorm:"foreignKey:StudentId;references:ID" json:"student,omitempty"`
+	Confirm        bool            `gorm:"type:boolean;default:false" json:"confirm" example:"false"`
+	SubjectType    SubjectType     `gorm:"type:smallint;not null" json:"subject_type" swaggertype:"string" example:"professional"`
 }
 
 type LecturerRating struct {

@@ -36,24 +36,24 @@ type EditSubjectRequest struct {
 	Name           *string `json:"name" binding:"omitempty,max=255"`
 	Description    *string `json:"description" binding:"omitempty,max=255"`
 	Credit         *int32  `json:"credit" binding:"omitempty"`
-	CourseID       *uint   `json:"course_id" binding:"required,gt=0, omitempty"`
+	CourseID       *uint   `json:"course_id" binding:"omitempty,gt=0"`
 	SyllabusPdfURL *string `json:"syllabus_pdf_url" binding:"omitempty,url"`
 }
 
 type AddChoosableSubjectRequest struct {
-	CourseID     uint     `json:"course_id"`
-	SubjectID    uint     `json:"subject_id"`
-	SubjectType  uint     `json:"subject_type"`
-	FromSemester Semester `json:"from_semester"`
-	ToSemester   Semester `json:"to_semester"`
+	CourseID     uint        `json:"course_id"`
+	SubjectID    uint        `json:"subject_id"`
+	SubjectType  SubjectType `json:"subject_type" swaggertype:"string" example:"professional"`
+	FromSemester Semester    `json:"from_semester"`
+	ToSemester   Semester    `json:"to_semester"`
 }
 
 type EditChoosableSubjectRequest struct {
-	CourseID     *uint     `json:"course_id"`
-	SubjectID    *uint     `json:"subject_id"`
-	SubjectType  *uint     `json:"subject_type"`
-	FromSemester *Semester `json:"from_semester"`
-	ToSemester   *Semester `json:"to_semester"`
+	CourseID     *uint        `json:"course_id"`
+	SubjectID    *uint        `json:"subject_id"`
+	SubjectType  *SubjectType `json:"subject_type" swaggertype:"string" example:"professional"`
+	FromSemester *Semester    `json:"from_semester"`
+	ToSemester   *Semester    `json:"to_semester"`
 }
 
 type AddSubjectPrerequisiteRequest struct {

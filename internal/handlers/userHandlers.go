@@ -38,17 +38,8 @@ func LoginHandler(app *config.AppData) gin.HandlerFunc {
 			true,
 		)
 
-		userResponse := models.LoginUserResponse{
-			ID:            userData.ID,
-			Email:         userData.Email,
-			Role:          userData.Role,
-			FirstName:     userData.FirstName,
-			LastName:      userData.LastName,
-			PhotoUrl:      userData.PhotoUrl,
-			StudentStatus: userData.StudentStatus,
-		}
-
-		c.JSON(http.StatusOK, gin.H{"message": "Login successful", "user": userResponse})
+		// Replace the manual userResponse struct construction in LoginHandler with:
+		c.JSON(http.StatusOK, gin.H{"message": "Login successful", "user": userData})
 	}
 }
 

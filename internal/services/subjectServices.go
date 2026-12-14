@@ -10,8 +10,7 @@ import (
 	"gorm.io/gorm"
 )
 
-func GetAllSubjectsService(db *gorm.DB, facultyID, courseID, name string, page, pageSize int) ([]models.Subject, bool, error) {
-	// === Defaults ===
+func GetAllSubjectsService(db *gorm.DB, facultyID, courseID *uint, name string, page, pageSize int) ([]models.Subject, bool, error) {
 	if page < 1 {
 		page = 1
 	}
@@ -24,21 +23,22 @@ func GetAllSubjectsService(db *gorm.DB, facultyID, courseID, name string, page, 
 	var subjects []models.Subject
 	query := db.Model(&models.Subject{})
 
-	if facultyID != "" {
-		query = query.Where("faculty_id = ?", facultyID)
+	if facultyID != nil {
+		query = query.
+			Joins("JOIN courses ON courses.id = subjects.course_id").
+			Where("courses.faculty_id = ?", *facultyID)
 	}
-	if courseID != "" {
-		query = query.Where("course_id = ?", courseID)
+	if courseID != nil {
+		query = query.Where("subjects.course_id = ?", *courseID)
 	}
 	if name != "" {
-		query = query.Where("name ILIKE ?", "%"+name+"%")
+		query = query.Where("subjects.name ILIKE ?", "%"+name+"%")
 	}
 
 	offset := (page - 1) * pageSize
 
-	// Fetch pageSize + 1 to check if another page exists
 	err := query.
-		Order("id ASC").
+		Order("subjects.id ASC").
 		Offset(offset).
 		Limit(pageSize + 1).
 		Find(&subjects).Error
@@ -49,7 +49,7 @@ func GetAllSubjectsService(db *gorm.DB, facultyID, courseID, name string, page, 
 	hasMore := false
 	if len(subjects) > pageSize {
 		hasMore = true
-		subjects = subjects[:pageSize] // Drop the extra probe item
+		subjects = subjects[:pageSize]
 	}
 
 	return subjects, hasMore, nil

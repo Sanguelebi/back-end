@@ -179,7 +179,6 @@ func SetupRouter(app *config.AppData) *gin.Engine {
 		{
 			files := api.Group("/files")
 
-			// Example of sending a request would be:
 			// http://localhost:8080/api/files/download?key=profile-pictures/your-file.png
 			files.GET(
 				"/download",
@@ -187,9 +186,8 @@ func SetupRouter(app *config.AppData) *gin.Engine {
 				handlers.DownloadFileHandler(app.S3, app.S3Bucket),
 			)
 
-			// This can be profile-picture, subject-banner or faculty-banner.
 			files.POST(
-				"/:category",
+				"/images/:category",
 				middleware.RequireAuth(app.JWTSecret),
 				handlers.UploadImageHandler(app.S3, app.S3Bucket),
 			)
@@ -207,6 +205,7 @@ func SetupRouter(app *config.AppData) *gin.Engine {
 			)
 		}
 
+		// === Registrations ===
 		{
 			registrations := api.Group("/registrations")
 			registrations.Use(
@@ -220,19 +219,22 @@ func SetupRouter(app *config.AppData) *gin.Engine {
 			)
 			registrations.POST(
 				"/active",
+				middleware.EveryoneButStudent(),
 				handlers.CreateActiveRegistrationHandler(app),
 			)
 			registrations.PUT(
 				"/active/:id",
+				middleware.EveryoneButStudent(),
 				handlers.EditActiveRegistrationHandler(app),
 			)
 			registrations.DELETE(
 				"/active/:id",
+				middleware.EveryoneButStudent(),
 				handlers.ArchiveActiveRegistrationHandler(app),
 			)
-
 			registrations.GET(
 				"/inactive",
+				middleware.EveryoneButStudent(),
 				handlers.GetInactiveRegistrationsHandler(app),
 			)
 		}
