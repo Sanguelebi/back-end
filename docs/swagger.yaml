@@ -23,6 +23,21 @@ definitions:
       to_semester:
         type: integer
     type: object
+  models.AddCourseRequest:
+    properties:
+      description:
+        example: საბაკალავრო პროგრამა
+        type: string
+      faculty_id:
+        example: 1
+        type: integer
+      name:
+        example: კომპიუტერული მეცნიერება და IT
+        type: string
+    required:
+    - faculty_id
+    - name
+    type: object
   models.AddSubjectPrerequisiteRequest:
     properties:
       bucket_id:
@@ -94,6 +109,18 @@ definitions:
         type: string
       to_semester:
         type: integer
+    type: object
+  models.EditCourseRequest:
+    properties:
+      description:
+        example: განახლებული აღწერა
+        type: string
+      faculty_id:
+        example: 1
+        type: integer
+      name:
+        example: კომპიუტერული მეცნიერება და IT
+        type: string
     type: object
   models.EditSubjectPrerequisiteRequest:
     properties:
@@ -194,6 +221,15 @@ definitions:
         example: Successfully created an active registration!
         type: string
     type: object
+  models.JsonAddCourseResponse:
+    properties:
+      id:
+        example: 1
+        type: integer
+      message:
+        example: Course created successfully!
+        type: string
+    type: object
   models.JsonAddUserResponse:
     properties:
       id:
@@ -233,6 +269,24 @@ definitions:
         type: array
       message:
         example: Student priorities fetched succesfully!
+        type: string
+    type: object
+  models.JsonGetCourseResponse:
+    properties:
+      data:
+        $ref: '#/definitions/models.Course'
+      message:
+        example: Course retrieved successfully!
+        type: string
+    type: object
+  models.JsonGetCoursesResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/models.Course'
+        type: array
+      message:
+        example: Courses retrieved successfully!
         type: string
     type: object
   models.JsonGetFacultiesResponse:
@@ -701,6 +755,203 @@ paths:
       summary: Get coordinator student priorities
       tags:
       - coordinator
+  /courses:
+    get:
+      description: Retrieves a list of all courses, optionally filtered by faculty
+        ID.
+      parameters:
+      - description: Filter by faculty ID
+        in: query
+        name: faculty
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.JsonGetCoursesResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get all courses
+      tags:
+      - courses
+    post:
+      consumes:
+      - application/json
+      description: Creates a new course under a faculty. Requires Admin privileges.
+      parameters:
+      - description: Course Data
+        in: body
+        name: course
+        required: true
+        schema:
+          $ref: '#/definitions/models.AddCourseRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/models.JsonAddCourseResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create a new course
+      tags:
+      - courses
+  /courses/{id}:
+    delete:
+      description: Deletes a course by ID. Requires Admin privileges.
+      parameters:
+      - description: Course ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.JsonSuccesfulResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Delete a course
+      tags:
+      - courses
+    get:
+      description: Retrieves a single course by its ID.
+      parameters:
+      - description: Course ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.JsonGetCourseResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get a course by ID
+      tags:
+      - courses
+    patch:
+      consumes:
+      - application/json
+      description: Updates an existing course by ID. Requires Admin privileges.
+      parameters:
+      - description: Course ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Updated Course Data
+        in: body
+        name: course
+        required: true
+        schema:
+          $ref: '#/definitions/models.EditCourseRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.JsonSuccesfulResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Edit a course
+      tags:
+      - courses
   /faculties:
     get:
       description: Retrieves a list of all available faculties.
