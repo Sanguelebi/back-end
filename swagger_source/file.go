@@ -11,7 +11,7 @@ package swagger_source
 // @Success 201 {object} models.JsonFileUploadResponse
 // @Failure 400 {object} models.JsonErrorResponse
 // @Failure 401 {object} models.JsonErrorResponse
-// @Router /api/files/{category} [post]
+// @Router /files/images/{category} [post]
 func _doc_UploadImage() {}
 
 // @Summary Upload a CSV template
@@ -24,7 +24,7 @@ func _doc_UploadImage() {}
 // @Success 201 {object} models.JsonFileUploadResponse
 // @Failure 400 {object} models.JsonErrorResponse
 // @Failure 401 {object} models.JsonErrorResponse
-// @Router /api/files/templates [post]
+// @Router /files/templates [post]
 func _doc_UploadCSV() {}
 
 // @Summary Upload a syllabus PDF
@@ -37,7 +37,7 @@ func _doc_UploadCSV() {}
 // @Success 201 {object} models.JsonFileUploadResponse
 // @Failure 400 {object} models.JsonErrorResponse
 // @Failure 401 {object} models.JsonErrorResponse
-// @Router /api/files/syllabus [post]
+// @Router /files/syllabus [post]
 func _doc_UploadPDF() {}
 
 // @Summary Download a file
@@ -50,5 +50,5 @@ func _doc_UploadPDF() {}
 // @Failure 400 {object} models.JsonErrorResponse
 // @Failure 401 {object} models.JsonErrorResponse
 // @Failure 404 {object} models.JsonErrorResponse
-// @Router /api/files/download [get]
+// @Router /files/download [get]
 func _doc_DownloadFile() {}

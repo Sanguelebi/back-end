@@ -45,7 +45,9 @@ func SeedDatabase(db *gorm.DB) error {
 
 		if err := tx.AutoMigrate(
 			&models.Faculty{},
+			&models.Course{},
 			&models.Users{},
+			&models.CoordinatorCourse{},
 			&models.Subject{},
 			&models.SubjectPrerequisite{},
 			&models.ChoosableSubjects{},
@@ -65,23 +67,15 @@ func SeedDatabase(db *gorm.DB) error {
 
 		log.Println("[INFO] Database dropped and re-migrated cleanly.")
 
-		// ======== 1. Seed Faculties (4 Faculties) ========
+		// ======== 1. Seed Faculties (2 SANGU Schools) ========
 		faculties := []models.Faculty{
 			{
-				Name:        "კომპიუტერული მეცნიერება და IT",
-				Description: "კომპიუტერული მეცნიერების, პროგრამული ინჟინერიისა და ინფორმაციული ტექნოლოგიების ფაკულტეტი",
+				Name:        "ბიზნესის, კომპიუტინგისა და სოციალურ მეცნიერებათა სკოლა",
+				Description: "კომპიუტერული მეცნიერების, ინფორმაციული ტექნოლოგიების, ბიზნესის ადმინისტრირებისა და ფსიქოლოგიის სკოლა",
 			},
 			{
-				Name:        "ბიზნესის ადმინისტრირება",
-				Description: "ეკონომიკის, მენეჯმენტის, ფინანსებისა და მარკეტინგის ფაკულტეტი",
-			},
-			{
-				Name:        "სამართლის ფაკულტეტი",
-				Description: "საჯარო, კერძო, სისხლისა და საერთაშორისო სამართლის ფაკულტეტი",
-			},
-			{
-				Name:        "სოციალურ და პოლიტიკურ მეცნიერებათა ფაკულტეტი",
-				Description: "საერთაშორისო ურთიერთობების, ფსიქოლოგიის, ჟურნალისტიკისა და სოციოლოგიის ფაკულტეტი",
+				Name:        "ჰუმანიტარულ მეცნიერებათა და სამართლის სკოლა",
+				Description: "სამართლის, საერთაშორისო ურთიერთობების, სოციალურ-პოლიტიკურ და ჰუმანიტარულ მეცნიერებათა სკოლა",
 			},
 		}
 		for i := range faculties {
@@ -90,14 +84,46 @@ func SeedDatabase(db *gorm.DB) error {
 			}
 		}
 
+		// ======== 1.5. Seed Courses (4 Courses across 2 Schools) ========
+		courses := []models.Course{
+			{
+				Name:        "კომპიუტერული მეცნიერება და IT",
+				Description: "კომპიუტერული მეცნიერების, პროგრამული ინჟინერიისა და ინფორმაციული ტექნოლოგიების საბაკალავრო პროგრამა",
+				FacultyID:   faculties[0].ID,
+			},
+			{
+				Name:        "ბიზნესის ადმინისტრირება",
+				Description: "ეკონომიკის, მენეჯმენტის, ფინანსებისა და მარკეტინგის საბაკალავრო პროგრამა",
+				FacultyID:   faculties[0].ID,
+			},
+			{
+				Name:        "სამართალი",
+				Description: "საჯარო, კერძო, სისხლისა და საერთაშორისო სამართლის საბაკალავრო პროგრამა",
+				FacultyID:   faculties[1].ID,
+			},
+			{
+				Name:        "სოციალური და პოლიტიკური მეცნიერებები",
+				Description: "საერთაშორისო ურთიერთობების, ფსიქოლოგიის, ჟურნალისტიკისა და სოციოლოგიის საბაკალავრო პროგრამა",
+				FacultyID:   faculties[1].ID,
+			},
+		}
+		for i := range courses {
+			if err := tx.FirstOrCreate(&courses[i], models.Course{
+				FacultyID: courses[i].FacultyID,
+				Name:      courses[i].Name,
+			}).Error; err != nil {
+				return err
+			}
+		}
+
 		// ======== 2. Seed Users ========
 		activeStudentStatus := models.Active
 
-		// Extract Faculty IDs as pointers to assign to users safely
-		csFacultyID := &faculties[0].ID
-		businessFacultyID := &faculties[1].ID
-		lawFacultyID := &faculties[2].ID
-		socialFacultyID := &faculties[3].ID
+		// Course IDs for Students and Managers
+		csCourseID := &courses[0].ID
+		businessCourseID := &courses[1].ID
+		lawCourseID := &courses[2].ID
+		socialCourseID := &courses[3].ID
 
 		userSeeds := []struct {
 			user          models.Users
@@ -114,7 +140,7 @@ func SeedDatabase(db *gorm.DB) error {
 					PhoneNumber:   "+995555123456",
 					PhotoUrl:      "https://example.com/admin.jpg",
 					StudentStatus: nil,
-					FacultyID:     nil,
+					CourseID:      nil,
 				},
 				plainPassword: "AdminSecret123!",
 			},
@@ -129,7 +155,7 @@ func SeedDatabase(db *gorm.DB) error {
 					PhoneNumber:   "+995555654321",
 					PhotoUrl:      "https://example.com/student1.jpg",
 					StudentStatus: &activeStudentStatus,
-					FacultyID:     csFacultyID, // users[1] - CS
+					CourseID:      csCourseID, // users[1] - CS
 				},
 				plainPassword: "StudentPass123!",
 			},
@@ -144,7 +170,7 @@ func SeedDatabase(db *gorm.DB) error {
 					PhoneNumber:   "+995555987654",
 					PhotoUrl:      "https://example.com/student2.jpg",
 					StudentStatus: &activeStudentStatus,
-					FacultyID:     lawFacultyID, // users[2] - Law
+					CourseID:      lawCourseID, // users[2] - Law
 				},
 				plainPassword: "StudentPass123!",
 			},
@@ -159,7 +185,7 @@ func SeedDatabase(db *gorm.DB) error {
 					PhoneNumber:   "+995555112233",
 					PhotoUrl:      "https://example.com/student3.jpg",
 					StudentStatus: &activeStudentStatus,
-					FacultyID:     businessFacultyID, // users[3] - Business
+					CourseID:      businessCourseID, // users[3] - Business
 				},
 				plainPassword: "StudentPass123!",
 			},
@@ -174,7 +200,7 @@ func SeedDatabase(db *gorm.DB) error {
 					PhoneNumber:   "+995555334455",
 					PhotoUrl:      "https://example.com/student4.jpg",
 					StudentStatus: &activeStudentStatus,
-					FacultyID:     businessFacultyID, // users[4] - Business
+					CourseID:      businessCourseID, // users[4] - Business
 				},
 				plainPassword: "StudentPass123!",
 			},
@@ -189,11 +215,11 @@ func SeedDatabase(db *gorm.DB) error {
 					PhoneNumber:   "+995555667788",
 					PhotoUrl:      "https://example.com/student5.jpg",
 					StudentStatus: &activeStudentStatus,
-					FacultyID:     socialFacultyID, // users[5] - Social Sciences
+					CourseID:      socialCourseID, // users[5] - Social Sciences
 				},
 				plainPassword: "StudentPass123!",
 			},
-			// --- Managers for testing GetSubjectStudentOverviewService ---
+			// --- Managers (Program Heads) for testing GetSubjectStudentOverviewService ---
 			{
 				user: models.Users{
 					Email:         "cs.manager@university.edu",
@@ -205,7 +231,7 @@ func SeedDatabase(db *gorm.DB) error {
 					PhoneNumber:   "+995555778899",
 					PhotoUrl:      "https://example.com/manager_cs.jpg",
 					StudentStatus: nil,
-					FacultyID:     csFacultyID, // users[6] - CS Manager
+					CourseID:      csCourseID, // users[6] - CS Manager
 				},
 				plainPassword: "ManagerPass123!",
 			},
@@ -220,7 +246,7 @@ func SeedDatabase(db *gorm.DB) error {
 					PhoneNumber:   "+995555889900",
 					PhotoUrl:      "https://example.com/manager_bus.jpg",
 					StudentStatus: nil,
-					FacultyID:     businessFacultyID, // users[7] - Business Manager
+					CourseID:      businessCourseID, // users[7] - Business Manager
 				},
 				plainPassword: "ManagerPass123!",
 			},
@@ -235,7 +261,7 @@ func SeedDatabase(db *gorm.DB) error {
 					PhoneNumber:   "+995555990011",
 					PhotoUrl:      "https://example.com/manager_none.jpg",
 					StudentStatus: nil,
-					FacultyID:     nil, // users[8] - Unassigned Manager (tests 400 error)
+					CourseID:      nil, // users[8] - Unassigned Manager (tests 400 error)
 				},
 				plainPassword: "ManagerPass123!",
 			},
@@ -251,7 +277,7 @@ func SeedDatabase(db *gorm.DB) error {
 					PhoneNumber:   "+995555101010",
 					PhotoUrl:      "https://example.com/student6.jpg",
 					StudentStatus: &activeStudentStatus,
-					FacultyID:     csFacultyID, // users[9] - CS
+					CourseID:      csCourseID, // users[9] - CS
 				},
 				plainPassword: "StudentPass123!",
 			},
@@ -266,7 +292,7 @@ func SeedDatabase(db *gorm.DB) error {
 					PhoneNumber:   "+995555111111",
 					PhotoUrl:      "https://example.com/student7.jpg",
 					StudentStatus: &activeStudentStatus,
-					FacultyID:     csFacultyID, // users[10] - CS
+					CourseID:      csCourseID, // users[10] - CS
 				},
 				plainPassword: "StudentPass123!",
 			},
@@ -281,7 +307,7 @@ func SeedDatabase(db *gorm.DB) error {
 					PhoneNumber:   "+995555121212",
 					PhotoUrl:      "https://example.com/student8.jpg",
 					StudentStatus: &activeStudentStatus,
-					FacultyID:     csFacultyID, // users[11] - CS
+					CourseID:      csCourseID, // users[11] - CS
 				},
 				plainPassword: "StudentPass123!",
 			},
@@ -296,11 +322,11 @@ func SeedDatabase(db *gorm.DB) error {
 					PhoneNumber:   "+995555131313",
 					PhotoUrl:      "https://example.com/student9.jpg",
 					StudentStatus: &activeStudentStatus,
-					FacultyID:     csFacultyID, // users[12] - CS
+					CourseID:      csCourseID, // users[12] - CS
 				},
 				plainPassword: "StudentPass123!",
 			},
-			// --- Coordinators for testing CoordinatorConfirmSubjectService ---
+			// --- Coordinators (assigned to courses via CoordinatorCourse below) ---
 			{
 				user: models.Users{
 					Email:         "cs.coordinator@university.edu",
@@ -312,7 +338,7 @@ func SeedDatabase(db *gorm.DB) error {
 					PhoneNumber:   "+995555141414",
 					PhotoUrl:      "https://example.com/coordinator_cs.jpg",
 					StudentStatus: nil,
-					FacultyID:     csFacultyID, // Computer Science Coordinator
+					CourseID:      nil, // users[13] - CS & Business Coordinator
 				},
 				plainPassword: "CoordinatorPass123!",
 			},
@@ -327,7 +353,7 @@ func SeedDatabase(db *gorm.DB) error {
 					PhoneNumber:   "+995555151515",
 					PhotoUrl:      "https://example.com/coordinator_bus.jpg",
 					StudentStatus: nil,
-					FacultyID:     businessFacultyID, // Business Coordinator
+					CourseID:      nil, // users[14] - Business & Social Sciences Coordinator
 				},
 				plainPassword: "CoordinatorPass123!",
 			},
@@ -349,16 +375,31 @@ func SeedDatabase(db *gorm.DB) error {
 			users = append(users, u)
 		}
 
-		// ======== 3. Seed Subjects (20 per Faculty = 80 Total) ========
+		// ======== 2.5. Seed CoordinatorCourse Assignments ========
+		coordinatorCourses := []models.CoordinatorCourse{
+			// cs.coordinator handles CS + Business (multi-course within School 0)
+			{UserID: users[13].ID, CourseID: courses[0].ID},
+			{UserID: users[13].ID, CourseID: courses[1].ID},
+			// bus.coordinator handles Business + Social Sciences (shared course + cross-course isolation)
+			{UserID: users[14].ID, CourseID: courses[1].ID},
+			{UserID: users[14].ID, CourseID: courses[3].ID},
+		}
+		for i := range coordinatorCourses {
+			if err := tx.FirstOrCreate(&coordinatorCourses[i], coordinatorCourses[i]).Error; err != nil {
+				return err
+			}
+		}
+
+		// ======== 3. Seed Subjects (20 per Course = 80 Total) ========
 		type subjectSeed struct {
 			name        string
 			description string
 			credit      int32
-			facultyIdx  int
+			courseIdx   int
 		}
 
 		rawSubjects := []subjectSeed{
-			// --- Faculty 0: Computer Science & IT (20 subjects) ---
+			// --- Course 0: Computer Science & IT (20 subjects) ---
 			{"შესავალი პროგრამირებაში (Python)", "ალგორითმული აზროვნებისა და პროგრამირების საფუძვლები", 6, 0},
 			{"ობიექტზე ორიენტირებული პროგრამირება (Java)", "კლასები, მემკვიდრეობითობა, პოლიმორფიზმი და დიზაინ პატერნები", 6, 0},
 			{"მონაცემთა სტრუქტურები და ალგორითმები", "ხეები, გრაფები, სორტირება და ალგორითმული სირთულის ანალიზი", 6, 0},
@@ -380,7 +421,7 @@ func SeedDatabase(db *gorm.DB) error {
 			{"განაწილებული სისტემები", "კონსენსუსის ალგორითმები, რეპლიკაცია და მაღალი ხელმისაწვდომობა", 6, 0},
 			{"ადამიანისა და კომპიუტერის ურთიერთქმედება (UI/UX)", "მომხმარებლის გამოცდილების კვლევა და პროტოტიპირება", 4, 0},
 
-			// --- Faculty 1: Business Administration (20 subjects) ---
+			// --- Course 1: Business Administration (20 subjects) ---
 			{"მიკროეკონომიკის პრინციპები", "მოთხოვნა-მიწოდება, ელასტიურობა და ბაზრის სტრუქტურები", 5, 1},
 			{"მაკროეკონომიკის პრინციპები", "მშპ, ინფლაცია, უმუშევრობა და მონეტარული პოლიტიკა", 5, 1},
 			{"ფინანსური აღრიცხვა I", "ბუღალტრული ბალანსი, მოგება-ზარალის უწყისი და ფულადი ნაკადები", 6, 1},
@@ -402,7 +443,7 @@ func SeedDatabase(db *gorm.DB) error {
 			{"პროექტების მართვა", "პროექტის სასიცოცხლო ციკლი, რისკები და რესურსების განაწილება", 5, 1},
 			{"ბიზნეს კომუნიკაციები და მოლაპარაკებები", "პრეზენტაციის უნარები, საქმიანი მიმოწერა და მოლაპარაკების ტექნიკა", 4, 1},
 
-			// --- Faculty 2: Law (20 subjects) ---
+			// --- Course 2: Law (20 subjects) ---
 			{"შესავალი სამართალმცოდნეობაში", "სამართლის არსი, წყაროები, სისტემა და ნორმის სტრუქტურა", 6, 2},
 			{"საქართველოს კონსტიტუციური სამართალი", "სახელმწიფო მოწყობა, ხელისუფლების დანაწილება და კონსტიტუციური კონტროლი", 6, 2},
 			{"სამოქალაქო სამართლის ზოგადი ნაწილი", "პირები, გარიგებები, ვადები და წარმომადგენლობა", 6, 2},
@@ -424,7 +465,7 @@ func SeedDatabase(db *gorm.DB) error {
 			{"საბანკო და საფინანსო სამართალი", "საფინანსო სექტორის რეგულირება და ეროვნული ბანკის ფუნქციები", 4, 2},
 			{"სამართლებრივი წერა და კვლევა", "იურიდიული დოკუმენტების შედგენა და სასამართლო პრაქტიკის ანალიზი", 4, 2},
 
-			// --- Faculty 3: Social & Political Sciences (20 subjects) ---
+			// --- Course 3: Social & Political Sciences (20 subjects) ---
 			{"შესავალი პოლიტიკის მეცნიერებაში", "სახელმწიფო, ხელისუფლება, პოლიტიკური იდეოლოგიები და რეჟიმები", 5, 3},
 			{"საერთაშორისო ურთიერთობების თეორია", "რეალიზმი, ლიბერალიზმი, კონსტრუქტივიზმი და გლობალური პოლიტიკა", 6, 3},
 			{"შესავალი სოციოლოგიაში", "სოციალური სტრუქტურა, კულტურა, სოციალიზაცია და სოციალური უთანასწორობა", 5, 3},
@@ -453,7 +494,7 @@ func SeedDatabase(db *gorm.DB) error {
 				Name:        s.name,
 				Description: s.description,
 				Credit:      s.credit,
-				FacultyID:   faculties[s.facultyIdx].ID,
+				CourseID:    courses[s.courseIdx].ID,
 			}
 			if err := tx.FirstOrCreate(&subj, models.Subject{Name: subj.Name}).Error; err != nil {
 				return err
@@ -508,11 +549,11 @@ func SeedDatabase(db *gorm.DB) error {
 			var subjType models.SubjectType
 			var fromSem, toSem models.Semester
 
-			// Every 5th subject in a faculty (4 per faculty) + 1 extra = ~5 free subjects available
+			// Every 5th subject in a course (4 per course) + 1 extra = ~5 free subjects available
 			if (i+1)%5 == 0 || i%20 == 13 {
 				subjType = models.SubjectFree
 				fromSem = 1
-				toSem = 8 // Available across all semesters so g.beridze sees 5 free choices
+				toSem = 8 // Available across all semesters so g.beridze sees 5+ free choices
 			} else {
 				subjType = models.SubjectProfessional
 				// Assign 3 professional subjects per semester (1 through 8)
@@ -523,7 +564,7 @@ func SeedDatabase(db *gorm.DB) error {
 			}
 
 			cs := models.ChoosableSubjects{
-				FacultyID:    subj.FacultyID,
+				CourseID:     subj.CourseID,
 				SubjectID:    subj.ID,
 				SubjectType:  subjType,
 				FromSemester: fromSem,
@@ -531,14 +572,36 @@ func SeedDatabase(db *gorm.DB) error {
 			}
 
 			if err := tx.FirstOrCreate(&cs, models.ChoosableSubjects{
-				FacultyID: cs.FacultyID,
+				CourseID:  cs.CourseID,
 				SubjectID: cs.SubjectID,
 			}).Error; err != nil {
 				return err
 			}
 		}
 
-		// ======== 6. Seed Lecturers (8 Lecturers - 2 per Faculty) ========
+		// Cross-faculty free electives (proves Subject -> Course -> Faculty flexibility)
+		crossFacultyFree := []models.ChoosableSubjects{
+			// CS & Business (School 0) can take Law & Academic Writing (School 1) as free electives
+			{CourseID: courses[0].ID, SubjectID: subjects[40].ID, SubjectType: models.SubjectFree, FromSemester: 1, ToSemester: 8},
+			{CourseID: courses[0].ID, SubjectID: subjects[79].ID, SubjectType: models.SubjectFree, FromSemester: 1, ToSemester: 8},
+			{CourseID: courses[1].ID, SubjectID: subjects[40].ID, SubjectType: models.SubjectFree, FromSemester: 1, ToSemester: 8},
+			{CourseID: courses[1].ID, SubjectID: subjects[79].ID, SubjectType: models.SubjectFree, FromSemester: 1, ToSemester: 8},
+			// Law & Social Sciences (School 1) can take Intro to Python & Entrepreneurship (School 0) as free electives
+			{CourseID: courses[2].ID, SubjectID: subjects[0].ID, SubjectType: models.SubjectFree, FromSemester: 1, ToSemester: 8},
+			{CourseID: courses[2].ID, SubjectID: subjects[33].ID, SubjectType: models.SubjectFree, FromSemester: 1, ToSemester: 8},
+			{CourseID: courses[3].ID, SubjectID: subjects[0].ID, SubjectType: models.SubjectFree, FromSemester: 1, ToSemester: 8},
+			{CourseID: courses[3].ID, SubjectID: subjects[33].ID, SubjectType: models.SubjectFree, FromSemester: 1, ToSemester: 8},
+		}
+		for i := range crossFacultyFree {
+			if err := tx.FirstOrCreate(&crossFacultyFree[i], models.ChoosableSubjects{
+				CourseID:  crossFacultyFree[i].CourseID,
+				SubjectID: crossFacultyFree[i].SubjectID,
+			}).Error; err != nil {
+				return err
+			}
+		}
+
+		// ======== 6. Seed Lecturers (8 Lecturers - 2 per Course) ========
 		lecturers := []models.Lecturer{
 			{FirstName: "ლევან", LastName: "ქავთარაძე", Description: "პროგრამული უზრუნველყოფის ინჟინერიის პროფესორი"},
 			{FirstName: "ნინო", LastName: "დოლიძე", Description: "მონაცემთა ბაზებისა და ხელოვნური ინტელექტის ლექტორი"},
@@ -575,9 +638,9 @@ func SeedDatabase(db *gorm.DB) error {
 		}
 
 		for i, subj := range subjects {
-			facultyIdx := i / 20
-			lecturer1 := lecturers[facultyIdx*2]
-			lecturer2 := lecturers[facultyIdx*2+1]
+			courseIdx := i / 20
+			lecturer1 := lecturers[courseIdx*2]
+			lecturer2 := lecturers[courseIdx*2+1]
 			slot1 := timeSlots[i%len(timeSlots)]
 			slot2 := timeSlots[(i+1)%len(timeSlots)]
 			day1 := int8((i % 5) + 1)
@@ -642,7 +705,6 @@ func SeedDatabase(db *gorm.DB) error {
 				StudentId:      priorities[i].StudentId,
 				SubjectGroupId: priorities[i].SubjectGroupId,
 				SlotID:         priorities[i].SlotID,
-				// SubjectType is inserted automatically via priorities[i]
 			}).Error; err != nil {
 				return err
 			}
@@ -671,7 +733,7 @@ func SeedDatabase(db *gorm.DB) error {
 			{Status: models.StatusActive, SubjectGroupID: subjectGroups[6].ID, Year: 2026, Semester: 2, StudentID: users[11].ID},
 
 			// --- Active Business Enrollments (Tested by bus.manager@university.edu) ---
-			{Status: models.StatusActive, SubjectGroupID: subjectGroups[40].ID, Year: 2026, Semester: 1, StudentID: users[3].ID}, // Bus Subj 20 Group 1 (passed in 2025, retaking/active or new group)
+			{Status: models.StatusActive, SubjectGroupID: subjectGroups[40].ID, Year: 2026, Semester: 1, StudentID: users[3].ID}, // Bus Subj 20 Group 1
 			{Status: models.StatusActive, SubjectGroupID: subjectGroups[41].ID, Year: 2026, Semester: 1, StudentID: users[4].ID}, // Bus Subj 20 Group 2
 			{Status: models.StatusActive, SubjectGroupID: subjectGroups[42].ID, Year: 2026, Semester: 2, StudentID: users[4].ID}, // Bus Subj 21 Group 1
 
@@ -780,7 +842,7 @@ func SeedDatabase(db *gorm.DB) error {
 			}
 		}
 
-		log.Println("[INFO] Database seeded successfully with 4 faculties, 80 subjects, 3 managers, 9 students, and active/historical enrollment scenarios!")
+		log.Println("[INFO] Database seeded successfully with 2 schools, 4 courses, 80 subjects, 2 coordinators, 3 managers, 9 students, and cross-faculty electives!")
 		return nil
 	})
 }

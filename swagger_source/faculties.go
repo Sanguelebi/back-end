@@ -4,7 +4,7 @@ package swagger_source
 // @Description Retrieves a list of all available faculties.
 // @Tags faculties
 // @Produce json
-// @Success 200 {array} models.JsonGetFacultiesResponse
+// @Success 200 {object} models.JsonGetFacultiesResponse
 // @Failure 500 {object} models.JsonErrorResponse
-// @Router /api/faculties [get]
+// @Router /faculties [get]
 func _doc_GetFaculties() {}

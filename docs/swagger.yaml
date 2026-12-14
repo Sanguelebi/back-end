@@ -11,14 +11,15 @@ definitions:
     type: object
   models.AddChoosableSubjectRequest:
     properties:
-      faculty_id:
+      course_id:
         type: integer
       from_semester:
         type: integer
       subject_id:
         type: integer
       subject_type:
-        type: integer
+        example: professional
+        type: string
       to_semester:
         type: integer
     type: object
@@ -33,32 +34,45 @@ definitions:
     type: object
   models.AddSubjectRequest:
     properties:
+      course_id:
+        type: integer
       credit:
         type: integer
       description:
         maxLength: 255
         type: string
-      faculty_id:
-        type: integer
       name:
         maxLength: 255
         type: string
       syllabus_pdf_url:
         type: string
     required:
+    - course_id
     - credit
     - description
-    - faculty_id
     - name
     type: object
   models.ChoosableSubjectResponse:
     properties:
-      subjectData:
+      subject_data:
         $ref: '#/definitions/models.Subject'
-      subjectGroups:
+      subject_groups:
         items:
           $ref: '#/definitions/models.SubjectGroup'
         type: array
+    type: object
+  models.Course:
+    properties:
+      description:
+        type: string
+      faculty:
+        $ref: '#/definitions/models.Faculty'
+      faculty_id:
+        type: integer
+      id:
+        type: integer
+      name:
+        type: string
     type: object
   models.DeleteSubjectPrerequisiteRequest:
     properties:
@@ -69,14 +83,15 @@ definitions:
     type: object
   models.EditChoosableSubjectRequest:
     properties:
-      faculty_id:
+      course_id:
         type: integer
       from_semester:
         type: integer
       subject_id:
         type: integer
       subject_type:
-        type: integer
+        example: professional
+        type: string
       to_semester:
         type: integer
     type: object
@@ -93,13 +108,13 @@ definitions:
     type: object
   models.EditSubjectRequest:
     properties:
+      course_id:
+        type: integer
       credit:
         type: integer
       description:
         maxLength: 255
         type: string
-      faculty_id:
-        type: integer
       name:
         maxLength: 255
         type: string
@@ -108,6 +123,12 @@ definitions:
     type: object
   models.EditUserRequest:
     properties:
+      course_id:
+        type: integer
+      course_ids:
+        items:
+          type: integer
+        type: array
       email:
         example: student@example.com
         type: string
@@ -115,7 +136,7 @@ definitions:
         example: Mariam
         type: string
       gender:
-        example: active
+        example: male
         type: string
       last_name:
         example: Mikava
@@ -148,7 +169,7 @@ definitions:
       name:
         example: კომპიუტერული მეცნიერება და IT
         type: string
-      photoURL:
+      photo_url:
         example: http://url_to_photo
         type: string
     type: object
@@ -240,7 +261,9 @@ definitions:
         example: Overview list fetched succesfully!
         type: string
       overview:
-        $ref: '#/definitions/models.SubjectStudentOverviewResponse'
+        items:
+          $ref: '#/definitions/models.SubjectStudentOverviewResponse'
+        type: array
     type: object
   models.JsonGetSubjectsResponse:
     properties:
@@ -333,6 +356,12 @@ definitions:
     type: object
   models.LoginUserResponse:
     properties:
+      course_id:
+        type: integer
+      course_ids:
+        items:
+          type: integer
+        type: array
       email:
         example: student@example.com
         type: string
@@ -349,7 +378,7 @@ definitions:
         example: http://link_to_image
         type: string
       role:
-        example: "1"
+        example: student
         type: string
       student_status:
         example: active
@@ -369,6 +398,12 @@ definitions:
     type: object
   models.RegisterUserRequest:
     properties:
+      course_id:
+        type: integer
+      course_ids:
+        items:
+          type: integer
+        type: array
       email:
         example: student@example.com
         type: string
@@ -376,7 +411,7 @@ definitions:
         example: Mariam
         type: string
       gender:
-        example: active
+        example: male
         type: string
       last_name:
         example: Mikava
@@ -432,9 +467,13 @@ definitions:
       slot_id:
         example: 1
         type: integer
+      student:
+        $ref: '#/definitions/models.StudentSummary'
       student_id:
         example: 2
         type: integer
+      subject_group:
+        $ref: '#/definitions/models.SubjectGroup'
       subject_group_id:
         example: 2
         type: integer
@@ -457,24 +496,30 @@ definitions:
         example: 2
         type: integer
     type: object
+  models.StudentSummary:
+    properties:
+      first_name:
+        type: string
+      id:
+        type: integer
+      last_name:
+        type: string
+    type: object
   models.Subject:
     properties:
+      course:
+        $ref: '#/definitions/models.Course'
+      course_id:
+        type: integer
       credit:
-        example: 8
         type: integer
       description:
-        example: საგნის აღწერა
         type: string
-      facultyID:
-        example: 1
-        type: integer
       id:
         type: integer
       name:
-        example: კომპიუტერული მეცნიერება
         type: string
-      syllabusPdfURL:
-        example: http://link_to_syllabus_pdf
+      syllabus_pdf_url:
         type: string
     type: object
   models.SubjectGroup:
@@ -483,22 +528,22 @@ definitions:
         type: integer
       from:
         type: string
-      groupNo:
+      group_no:
         type: integer
       id:
         type: integer
-      lectureType:
+      lecture_type:
         example: lecture
         type: string
       lecturer:
         $ref: '#/definitions/models.Lecturer'
-      lecturerId:
+      lecturer_id:
         type: integer
-      maxStudent:
+      max_student:
         type: integer
       subject:
         $ref: '#/definitions/models.Subject'
-      subjectId:
+      subject_id:
         type: integer
       to:
         type: string
@@ -529,11 +574,14 @@ definitions:
     type: object
   models.Users:
     properties:
+      course_id:
+        type: integer
+      course_ids:
+        items:
+          type: integer
+        type: array
       email:
         type: string
-      faculty_id:
-        example: 1
-        type: integer
       first_name:
         type: string
       gender:
@@ -562,11 +610,13 @@ info:
   description: API endpoints for the course selection platform.
   title: Course Selection API
 paths:
-  /api/coordinator/confirm-subject:
+  /coordinator/confirm-subject:
     post:
       description: Toggles the confirmation status of a specific student priority.
-        If confirming, it automatically removes any other confirmed priority in the
-        same slot. Checks group capacity before confirming.
+        If confirming, it automatically unconfirms any other confirmed priority in
+        the same slot and subject type, checks group capacity, and enforces that the
+        student belongs to one of the coordinator's assigned courses. Coordinator
+        only.
       parameters:
       - description: The ID of the Student Priority List record to confirm/unconfirm
         in: query
@@ -581,12 +631,17 @@ paths:
           schema:
             $ref: '#/definitions/models.JsonSuccesfulResponse'
         "400":
-          description: Error returned will be 'No priority ID Specified.' or parsing
-            error.
+          description: Error returned will be 'No priority ID specified.' or invalid
+            ID.
           schema:
             $ref: '#/definitions/models.JsonErrorResponse'
         "401":
           description: Error returned will be 'Unauthorized from access.'
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "403":
+          description: Error returned will be 'student does not belong to your assigned
+            courses'
           schema:
             $ref: '#/definitions/models.JsonErrorResponse'
         "404":
@@ -607,11 +662,11 @@ paths:
       summary: Confirm or unconfirm a student's subject priority
       tags:
       - coordinator
-  /api/coordinator/student-priorities:
+  /coordinator/student-priorities:
     get:
-      description: Retrieves a sorted list of all student priorities belonging to
-        the coordinator's assigned faculty. Data is naturally grouped by student ID,
-        slot ID, and priority.
+      description: Retrieves a sorted list of all student priorities for students
+        whose course is assigned to the coordinator. Data is grouped by student ID,
+        slot ID, and priority. Coordinator only.
       produces:
       - application/json
       responses:
@@ -621,11 +676,15 @@ paths:
             $ref: '#/definitions/models.JsonGetCoordinatorPrioritiesResponse'
         "400":
           description: Error returned will be 'coordinator is not assigned to any
-            faculty'
+            courses'
           schema:
             $ref: '#/definitions/models.JsonErrorResponse'
         "401":
           description: Error returned will be 'Unauthorized from access.'
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "403":
+          description: Forbidden
           schema:
             $ref: '#/definitions/models.JsonErrorResponse'
         "404":
@@ -642,7 +701,7 @@ paths:
       summary: Get coordinator student priorities
       tags:
       - coordinator
-  /api/faculties:
+  /faculties:
     get:
       description: Retrieves a list of all available faculties.
       produces:
@@ -651,9 +710,7 @@ paths:
         "200":
           description: OK
           schema:
-            items:
-              $ref: '#/definitions/models.JsonGetFacultiesResponse'
-            type: array
+            $ref: '#/definitions/models.JsonGetFacultiesResponse'
         "500":
           description: Internal Server Error
           schema:
@@ -661,7 +718,47 @@ paths:
       summary: Get all faculties
       tags:
       - faculties
-  /api/files/{category}:
+  /files/download:
+    get:
+      description: Downloads a file from private S3 storage using the object key returned
+        by an upload. The response body contains the file; its Content-Type is set
+        from the stored object.
+      parameters:
+      - description: S3 object key
+        example: profile-pictures/550e8400-e29b-41d4-a716-446655440000.png
+        in: query
+        name: key
+        required: true
+        type: string
+      produces:
+      - image/png
+      - image/jpeg
+      - application/pdf
+      - text/csv
+      - application/octet-stream
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Download a file
+      tags:
+      - files
+  /files/images/{category}:
     post:
       consumes:
       - multipart/form-data
@@ -702,47 +799,7 @@ paths:
       summary: Upload an image
       tags:
       - files
-  /api/files/download:
-    get:
-      description: Downloads a file from private S3 storage using the object key returned
-        by an upload. The response body contains the file; its Content-Type is set
-        from the stored object.
-      parameters:
-      - description: S3 object key
-        example: profile-pictures/550e8400-e29b-41d4-a716-446655440000.png
-        in: query
-        name: key
-        required: true
-        type: string
-      produces:
-      - image/png
-      - image/jpeg
-      - application/pdf
-      - text/csv
-      - application/octet-stream
-      responses:
-        "200":
-          description: OK
-          schema:
-            type: file
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/models.JsonErrorResponse'
-        "401":
-          description: Unauthorized
-          schema:
-            $ref: '#/definitions/models.JsonErrorResponse'
-        "404":
-          description: Not Found
-          schema:
-            $ref: '#/definitions/models.JsonErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Download a file
-      tags:
-      - files
-  /api/files/syllabus:
+  /files/syllabus:
     post:
       consumes:
       - multipart/form-data
@@ -774,7 +831,7 @@ paths:
       summary: Upload a syllabus PDF
       tags:
       - files
-  /api/files/templates:
+  /files/templates:
     post:
       consumes:
       - multipart/form-data
@@ -806,7 +863,7 @@ paths:
       summary: Upload a CSV template
       tags:
       - files
-  /api/login:
+  /login:
     post:
       consumes:
       - application/json
@@ -836,7 +893,7 @@ paths:
       summary: Login
       tags:
       - auth
-  /api/logout:
+  /logout:
     post:
       consumes:
       - application/json
@@ -851,29 +908,32 @@ paths:
       summary: Logout
       tags:
       - auth
-  /api/manager/subject-student-overview:
+  /manager/subject-student-overview:
     get:
-      description: Retrieves a list of subjects, their groups and how many students
-        are in them.
+      description: Retrieves all subjects belonging to the authenticated manager's
+        assigned course, along with their groups and actively enrolled students. Manager
+        only.
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            items:
-              $ref: '#/definitions/models.JsonGetSubjectStudentOverviewResponse'
-            type: array
+            $ref: '#/definitions/models.JsonGetSubjectStudentOverviewResponse'
         "400":
-          description: Error returned will be 'Manager has no faculty attached.'
+          description: Error returned will be 'manager does not have a course assigned'
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "401":
+          description: Error returned will be 'Unauthorized from access.'
           schema:
             $ref: '#/definitions/models.JsonErrorResponse'
         "403":
-          description: 'Error returned will be: ''Unauthorized from access.'''
+          description: Forbidden
           schema:
             $ref: '#/definitions/models.JsonErrorResponse'
         "500":
-          description: Error returned will be 'Failed to fetch.'
+          description: Failed to fetch manager, subjects, groups, or enrollments
           schema:
             $ref: '#/definitions/models.JsonErrorResponse'
       security:
@@ -881,20 +941,165 @@ paths:
       summary: Get student subject overview list
       tags:
       - manager
-  /api/priority:
+  /ping:
     get:
-      description: Retrieves a list of priorities for the logged-in student
+      description: Returns a Pong message to check if the server is alive
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Pong!
+          schema:
+            $ref: '#/definitions/models.JsonSuccesfulResponse'
+      summary: Ping the server
+      tags:
+      - system
+  /prerequisite:
+    delete:
+      consumes:
+      - application/json
+      description: Removes a prerequisite from a subject. Non-student roles only.
+      parameters:
+      - description: Prerequisite identifiers
+        in: body
+        name: prerequisiteRequest
+        required: true
+        schema:
+          $ref: '#/definitions/models.DeleteSubjectPrerequisiteRequest'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            items:
-              $ref: '#/definitions/models.JsonGetPrioritiesResponse'
-            type: array
+            $ref: '#/definitions/models.JsonSuccesfulResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "401":
+          description: Error returned will be 'Unauthorized from access.'
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
         "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "404":
+          description: Prerequisite does not exist
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Delete a prerequisite
+      tags:
+      - subjects
+    patch:
+      consumes:
+      - application/json
+      description: Changes a prerequisite's bucket or moves it to another subject.
+        Provide exactly one of `new_bucket_id` or `new_subject_id`. Non-student roles
+        only.
+      parameters:
+      - description: 'Provide exactly one update field: new_bucket_id OR new_subject_id'
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/models.EditSubjectPrerequisiteRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.JsonSuccesfulResponse'
+        "400":
+          description: Invalid request or prerequisite already exists for the destination
+            subject
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "401":
+          description: Error returned will be 'Unauthorized from access.'
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "404":
+          description: Prerequisite does not exist
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Edit a prerequisite
+      tags:
+      - subjects
+    post:
+      consumes:
+      - application/json
+      description: Adds a prerequisite subject to a subject. Non-student roles only.
+      parameters:
+      - description: Prerequisite data
+        in: body
+        name: prerequisiteRequest
+        required: true
+        schema:
+          $ref: '#/definitions/models.AddSubjectPrerequisiteRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/models.JsonSuccesfulResponse'
+        "400":
+          description: Invalid request or prerequisite already exists
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "401":
+          description: Error returned will be 'Unauthorized from access.'
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Add a prerequisite
+      tags:
+      - subjects
+  /priority:
+    get:
+      description: Retrieves a list of priorities for the logged-in student. Requires
+        an active registration window.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.JsonGetPrioritiesResponse'
+        "401":
           description: 'Error returned will be: ''Unauthorized from access.'''
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "403":
+          description: Registration window is not active
           schema:
             $ref: '#/definitions/models.JsonErrorResponse'
         "500":
@@ -909,7 +1114,8 @@ paths:
     post:
       consumes:
       - application/json
-      description: Creates a new priority for the logged-in student
+      description: Creates a new priority for the logged-in student (max 3 priorities
+        per slot and subject type). Requires an active registration window.
       parameters:
       - description: Priority Data
         in: body
@@ -928,8 +1134,12 @@ paths:
           description: Bad Request
           schema:
             $ref: '#/definitions/models.JsonErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
         "403":
-          description: 'Error returned will be: ''Unauthorized.'''
+          description: Registration window is not active
           schema:
             $ref: '#/definitions/models.JsonErrorResponse'
       security:
@@ -937,15 +1147,16 @@ paths:
       summary: Add priority
       tags:
       - student
-  /api/priority/{id}:
+  /priority/{id}:
     delete:
-      description: Deletes a priority by ID and re-indexes the remaining priorities
+      description: Deletes a priority by ID and re-indexes the remaining priorities.
+        Requires an active registration window.
       parameters:
       - description: Priority ID
         in: path
         name: id
         required: true
-        type: string
+        type: integer
       produces:
       - application/json
       responses:
@@ -954,7 +1165,15 @@ paths:
           schema:
             $ref: '#/definitions/models.JsonSuccesfulResponse'
         "400":
-          description: Service error
+          description: Invalid ID or service error
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "403":
+          description: Registration window is not active
           schema:
             $ref: '#/definitions/models.JsonErrorResponse'
       security:
@@ -962,7 +1181,7 @@ paths:
       summary: Delete priority
       tags:
       - student
-  /api/registrations/active:
+  /registrations/active:
     get:
       description: Returns the registration when its window is open. Before the start
         time, returns 403 with the registration dates in data. At or after the end
@@ -1030,7 +1249,7 @@ paths:
       summary: Create an active registration
       tags:
       - registrations
-  /api/registrations/active/{id}:
+  /registrations/active/{id}:
     delete:
       description: Moves an active registration to the inactive archive and clears
         it from the registration cache.
@@ -1105,7 +1324,7 @@ paths:
       summary: Edit an active registration
       tags:
       - registrations
-  /api/registrations/inactive:
+  /registrations/inactive:
     get:
       description: Returns archived registrations ordered newest first by archive
         time, with pagination.
@@ -1143,44 +1362,10 @@ paths:
       summary: Get inactive registrations
       tags:
       - registrations
-  /api/student/choosable-subject:
-    get:
-      description: Retrieves a list of subjects that a student can choose
-      parameters:
-      - description: Filter by subject type
-        enum:
-        - professional
-        - free
-        in: query
-        name: subjectType
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            items:
-              $ref: '#/definitions/models.JsonChoosableSubjectResponse'
-            type: array
-        "400":
-          description: Error returned will be 'Specify subject type.'
-          schema:
-            $ref: '#/definitions/models.JsonErrorResponse'
-        "403":
-          description: 'Error returned will be: ''Unauthorized from access.'''
-          schema:
-            $ref: '#/definitions/models.JsonErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Get choosable subjects for a student
-      tags:
-      - choosable subjects
-  /api/student/choosable-subjects:
+  /student/choosable-subjects:
     delete:
       description: Deletes the specified choosable subject. Provide its ID as a query
-        parameter.
+        parameter. Non-student roles only.
       parameters:
       - description: Choosable subject ID
         in: query
@@ -1198,6 +1383,14 @@ paths:
           description: Missing or invalid ID
           schema:
             $ref: '#/definitions/models.JsonErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
         "404":
           description: Choosable subject not found
           schema:
@@ -1211,19 +1404,57 @@ paths:
       summary: Delete a choosable subject
       tags:
       - choosable subjects
+    get:
+      description: Retrieves a list of subjects that the authenticated student can
+        choose for their assigned course and current semester (excluding already passed
+        subjects and subjects with unmet prerequisites).
+      parameters:
+      - description: Filter by subject type
+        enum:
+        - professional
+        - free
+        in: query
+        name: subjectType
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.JsonChoosableSubjectResponse'
+        "400":
+          description: Invalid/missing subjectType or student is not assigned to a
+            course
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "401":
+          description: 'Error returned will be: ''Unauthorized from access.'''
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get choosable subjects for a student
+      tags:
+      - choosable subjects
     patch:
       consumes:
       - application/json
-      description: Updates exactly one field on a choosable subject. Include the ID
-        as a query parameter and provide exactly one editable field in the JSON body;
-        other fields may be omitted.
+      description: 'Updates one or more fields on a choosable subject. Include the
+        ID as a query parameter and provide at least one editable field in the JSON
+        body. Non-student roles only. `subject_type`: 1 = professional, 2 = free.'
       parameters:
       - description: Choosable subject ID
         in: query
         name: id
         required: true
         type: integer
-      - description: Provide exactly one field to update
+      - description: Fields to update
         in: body
         name: request
         required: true
@@ -1237,16 +1468,24 @@ paths:
           schema:
             $ref: '#/definitions/models.JsonSuccesfulResponse'
         "400":
-          description: Missing or invalid ID, invalid payload, or not exactly one
-            update field provided
+          description: Missing or invalid ID, invalid payload, or no fields provided
+            to update
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "403":
+          description: Forbidden
           schema:
             $ref: '#/definitions/models.JsonErrorResponse'
         "404":
-          description: Choosable subject, faculty, or subject not found
+          description: Choosable subject, course, or subject not found
           schema:
             $ref: '#/definitions/models.JsonErrorResponse'
         "409":
-          description: Subject already exists for this faculty
+          description: This subject is already configured for this course.
           schema:
             $ref: '#/definitions/models.JsonErrorResponse'
         "500":
@@ -1261,8 +1500,9 @@ paths:
     post:
       consumes:
       - application/json
-      description: Adds a subject to a faculty's choosable subjects. The response
-        message includes the created ID.
+      description: 'Adds a subject to a course''s choosable subjects. The response
+        message includes the created ID. Non-student roles only. `subject_type`: 1
+        = professional, 2 = free.'
       parameters:
       - description: Choosable subject data
         in: body
@@ -1278,11 +1518,23 @@ paths:
           schema:
             $ref: '#/definitions/models.JsonSuccesfulResponse'
         "400":
-          description: Invalid payload or subject already exists for this faculty
+          description: Invalid payload
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "403":
+          description: Forbidden
           schema:
             $ref: '#/definitions/models.JsonErrorResponse'
         "404":
-          description: Subject or faculty not found
+          description: Course or subject not found
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "409":
+          description: This subject is already configured for this course.
           schema:
             $ref: '#/definitions/models.JsonErrorResponse'
         "500":
@@ -1294,10 +1546,10 @@ paths:
       summary: Add a choosable subject
       tags:
       - choosable subjects
-  /api/student/subject-allowance:
+  /student/subject-allowance:
     get:
       description: Retrieves the subject slot allowances assigned to the authenticated
-        student.
+        student for their current semester.
       produces:
       - application/json
       responses:
@@ -1309,6 +1561,10 @@ paths:
           description: 'Error returned will be: ''Unauthorized from access.'''
           schema:
             $ref: '#/definitions/models.JsonErrorResponse'
+        "404":
+          description: Allowance not found for current semester
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
         "500":
           description: Error returned will be 'failed to fetch student subject allowance'
           schema:
@@ -1318,9 +1574,9 @@ paths:
       summary: Get student subject allowance
       tags:
       - student
-  /api/subjects:
+  /subjects:
     delete:
-      description: Deletes a subject by ID.
+      description: Deletes a subject by query ID. Non-student roles only.
       parameters:
       - description: Subject ID
         in: query
@@ -1331,11 +1587,19 @@ paths:
       - application/json
       responses:
         "200":
-          description: Subject successfully deleted.
+          description: Subject succesfully deleted!
           schema:
             $ref: '#/definitions/models.JsonSuccesfulResponse'
         "400":
           description: Subject ID is missing or invalid.
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "403":
+          description: Forbidden
           schema:
             $ref: '#/definitions/models.JsonErrorResponse'
         "404":
@@ -1352,26 +1616,42 @@ paths:
       tags:
       - subjects
     get:
-      description: Retrieves a list of all available subjects, with optional query
-        filters
+      description: Retrieves a paginated list of subjects, with optional filtering
+        by faculty ID, course ID, or both, plus partial subject name.
       parameters:
-      - description: Filter by faculty
+      - description: Filter by faculty ID
         in: query
         name: faculty
-        type: string
-      - description: Filter by subject name
+        type: integer
+      - description: Filter by course ID
+        in: query
+        name: course
+        type: integer
+      - description: Filter by subject name (case-insensitive)
         in: query
         name: name
         type: string
+      - default: 1
+        description: Page number
+        in: query
+        name: page
+        type: integer
+      - default: 10
+        description: Items per page (max 100)
+        in: query
+        name: page_size
+        type: integer
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            items:
-              $ref: '#/definitions/models.JsonGetSubjectsResponse'
-            type: array
+            $ref: '#/definitions/models.JsonGetSubjectsResponse'
+        "400":
+          description: Invalid faculty or course ID
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
         "500":
           description: Internal Server Error
           schema:
@@ -1382,14 +1662,15 @@ paths:
     patch:
       consumes:
       - application/json
-      description: Updates exactly one subject field per request.
+      description: Partially updates one or more fields on a subject by query ID.
+        Non-student roles only.
       parameters:
       - description: Subject ID
         in: query
         name: id
         required: true
         type: integer
-      - description: Provide exactly one field to update
+      - description: Fields to update
         in: body
         name: subject
         required: true
@@ -1399,12 +1680,20 @@ paths:
       - application/json
       responses:
         "200":
-          description: Subject successfully edited.
+          description: Subject succesfully edited!
           schema:
             $ref: '#/definitions/models.JsonSuccesfulResponse'
         "400":
-          description: Subject ID is missing or invalid, payload is invalid, or not
-            exactly one field was provided.
+          description: Subject ID is missing or invalid, payload is invalid, or no
+            fields to update.
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "403":
+          description: Forbidden
           schema:
             $ref: '#/definitions/models.JsonErrorResponse'
         "404":
@@ -1423,7 +1712,7 @@ paths:
     post:
       consumes:
       - application/json
-      description: Creates a new subject.
+      description: Creates a new subject under a course. Non-student roles only.
       parameters:
       - description: Subject details
         in: body
@@ -1442,6 +1731,14 @@ paths:
           description: Invalid payload.
           schema:
             $ref: '#/definitions/models.JsonErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
         "500":
           description: Failed to create the subject.
           schema:
@@ -1451,122 +1748,14 @@ paths:
       summary: Add a subject
       tags:
       - subjects
-  /api/subjects/prerequisites:
-    delete:
-      consumes:
-      - application/json
-      description: Removes a prerequisite from a subject.
-      parameters:
-      - description: Prerequisite identifiers
-        in: body
-        name: prerequisiteRequest
-        required: true
-        schema:
-          $ref: '#/definitions/models.DeleteSubjectPrerequisiteRequest'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/models.JsonSuccesfulResponse'
-        "401":
-          description: Error returned will be 'Unauthorized from access.'
-          schema:
-            $ref: '#/definitions/models.JsonErrorResponse'
-        "404":
-          description: Prerequisite does not exist
-          schema:
-            $ref: '#/definitions/models.JsonErrorResponse'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/models.JsonErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Delete a prerequisite
-      tags:
-      - subjects
-    patch:
-      consumes:
-      - application/json
-      description: Changes a prerequisite's bucket or moves it to another subject.
-      parameters:
-      - description: 'Provide exactly one update field: new_bucket_id OR new_prerequisite_id'
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/models.EditSubjectPrerequisiteRequest'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/models.JsonSuccesfulResponse'
-        "400":
-          description: Invalid request or prerequisite already exists for the destination
-            subject
-          schema:
-            $ref: '#/definitions/models.JsonErrorResponse'
-        "401":
-          description: Error returned will be 'Unauthorized from access.'
-          schema:
-            $ref: '#/definitions/models.JsonErrorResponse'
-        "404":
-          description: Prerequisite does not exist
-          schema:
-            $ref: '#/definitions/models.JsonErrorResponse'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/models.JsonErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Edit a prerequisite
-      tags:
-      - subjects
+  /user:
     post:
       consumes:
       - application/json
-      description: Adds a prerequisite subject to a subject.
-      parameters:
-      - description: Prerequisite data
-        in: body
-        name: prerequisiteRequest
-        required: true
-        schema:
-          $ref: '#/definitions/models.AddSubjectPrerequisiteRequest'
-      produces:
-      - application/json
-      responses:
-        "201":
-          description: Created
-          schema:
-            $ref: '#/definitions/models.JsonSuccesfulResponse'
-        "400":
-          description: Invalid request or prerequisite already exists
-          schema:
-            $ref: '#/definitions/models.JsonErrorResponse'
-        "401":
-          description: Error returned will be 'Unauthorized from access.'
-          schema:
-            $ref: '#/definitions/models.JsonErrorResponse'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/models.JsonErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Add a prerequisite
-      tags:
-      - subjects
-  /api/user:
-    post:
-      consumes:
-      - application/json
-      description: Creates a new user in the system. Requires Admin privileges.
+      description: 'Creates a new user in the system. Requires Admin privileges. Role
+        assignment rules: `coordinator` requires `course_ids` (`[]uint`) only; `manager`
+        requires `course_id` only; `student` requires `course_id` and `student_status`
+        (no `course_ids`); `admin` must not have `course_id`, `course_ids`, or `student_status`.'
       parameters:
       - description: User Data
         in: body
@@ -1585,12 +1774,24 @@ paths:
           description: Bad Request
           schema:
             $ref: '#/definitions/models.JsonErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
       security:
       - BearerAuth: []
       summary: Add a new user
       tags:
       - users
-  /api/user/{id}:
+  /user/{id}:
     delete:
       description: Deletes a user by ID. Requires Admin privileges.
       parameters:
@@ -1598,16 +1799,32 @@ paths:
         in: path
         name: id
         required: true
-        type: string
+        type: integer
       produces:
       - application/json
       responses:
         "200":
-          description: User deleted succesfully!
+          description: User deleted successfully!
           schema:
             $ref: '#/definitions/models.JsonSuccesfulResponse'
         "400":
           description: Bad Request
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "500":
+          description: Internal Server Error
           schema:
             $ref: '#/definitions/models.JsonErrorResponse'
       security:
@@ -1618,13 +1835,15 @@ paths:
     patch:
       consumes:
       - application/json
-      description: Updates an existing user by ID. Requires Admin privileges.
+      description: Updates an existing user by ID. Requires Admin privileges. Changing
+        a user's role clears fields disallowed for the new role; required fields for
+        the new role must be present or included in the request.
       parameters:
       - description: User ID
         in: path
         name: id
         required: true
-        type: string
+        type: integer
       - description: Updated User Data
         in: body
         name: user
@@ -1635,11 +1854,27 @@ paths:
       - application/json
       responses:
         "200":
-          description: User edited succesfully!
+          description: User edited successfully!
           schema:
             $ref: '#/definitions/models.JsonSuccesfulResponse'
         "400":
           description: Bad Request
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "500":
+          description: Internal Server Error
           schema:
             $ref: '#/definitions/models.JsonErrorResponse'
       security:
@@ -1647,7 +1882,7 @@ paths:
       summary: Edit a user
       tags:
       - users
-  /api/users:
+  /users:
     get:
       description: Retrieves a list of all users. Requires Admin privileges.
       produces:
@@ -1657,6 +1892,14 @@ paths:
           description: OK
           schema:
             $ref: '#/definitions/models.JsonGetUsersResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
         "500":
           description: Internal Server Error
           schema:
@@ -1666,19 +1909,6 @@ paths:
       summary: Get all users
       tags:
       - users
-  /ping:
-    get:
-      description: Returns a Pong message to check if the server is alive
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: Pong!
-          schema:
-            $ref: '#/definitions/models.JsonSuccesfulResponse'
-      summary: Ping the server
-      tags:
-      - system
 securityDefinitions:
   BearerAuth:
     in: header

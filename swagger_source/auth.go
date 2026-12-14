@@ -17,7 +17,7 @@ func _doc_Ping() {}
 // @Success 200 {object} models.JsonLoginResponse
 // @Failure 400 {object} models.JsonErrorResponse "Error returned will be: 'Invalid request format'"
 // @Failure 401 {object} models.JsonErrorResponse "Error returned will be: 'Invalid email or password'"
-// @Router /api/login [post]
+// @Router /login [post]
 func _doc_Login() {}
 
 // @Summary Logout
@@ -26,5 +26,5 @@ func _doc_Login() {}
 // @Accept json
 // @Produce json
 // @Success 200 {object} models.JsonSuccesfulResponse "Logged out."
-// @Router /api/logout [post]
+// @Router /logout [post]
 func _doc_Logout() {}

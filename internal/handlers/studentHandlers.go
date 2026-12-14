@@ -200,10 +200,20 @@ func AddStudentPriorityHandler(db *gorm.DB) gin.HandlerFunc {
 
 func DeleteStudentPriorityHandler(db *gorm.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		studentID := c.MustGet("userID").(uint)
-		id, _ := strconv.Atoi(c.Param("id"))
+		val, exists := c.Get("userID")
+		if !exists {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized from access."})
+			return
+		}
+		studentID := val.(uint)
 
-		if err := services.DeleteStudentPriorityService(db, studentID, uint(id)); err != nil {
+		parsedID, err := strconv.ParseUint(c.Param("id"), 10, 64)
+		if err != nil || parsedID == 0 {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid priority id"})
+			return
+		}
+
+		if err := services.DeleteStudentPriorityService(db, studentID, uint(parsedID)); err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}
