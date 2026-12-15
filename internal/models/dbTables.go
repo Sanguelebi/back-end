@@ -175,6 +175,7 @@ type Subject struct {
 	CourseID uint    `gorm:"type:integer;not null;index" json:"course_id"`
 	Course   *Course `gorm:"foreignKey:CourseID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT;" json:"course,omitempty"`
 
+	SubjectUUID    string  `gorm:"column:subject_uuid;type:uuid;not null;uniqueIndex"`
 	SyllabusPdfURL *string `gorm:"type:text" json:"syllabus_pdf_url,omitempty"`
 }
 

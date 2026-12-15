@@ -22,3 +22,4 @@ go.work.sum
 # Dependency directory
 # Un-comment the line below if you opt to vendor dependencies instead of using Go Modules
 # vendor/
+csv/

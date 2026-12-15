@@ -688,6 +688,87 @@ const docTemplate = `{
                 }
             }
         },
+        "/import/csv/{template}": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Imports UTF-8 CSV records via multipart/form-data for a supported schema template (faculties, courses, users, coordinator_courses, subjects, subject_prerequisites, choosable_subjects, lecturers, subject_groups, student_subject_allowance, enrollment_table). Requires Admin privileges.",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "csv-import"
+                ],
+                "summary": "Import CSV data for a template",
+                "parameters": [
+                    {
+                        "enum": [
+                            "faculties",
+                            "courses",
+                            "users",
+                            "coordinator_courses",
+                            "subjects",
+                            "subject_prerequisites",
+                            "choosable_subjects",
+                            "lecturers",
+                            "subject_groups",
+                            "student_subject_allowance",
+                            "enrollment_table"
+                        ],
+                        "type": "string",
+                        "description": "CSV template name",
+                        "name": "template",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "file",
+                        "description": "CSV file to upload",
+                        "name": "file",
+                        "in": "formData",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonSuccesfulResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/login": {
             "post": {
                 "description": "Authenticate a user and return a JWT token in an HttpOnly cookie",
@@ -3095,6 +3176,9 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "name": {
+                    "type": "string"
+                },
+                "subjectUUID": {
                     "type": "string"
                 },
                 "syllabus_pdf_url": {

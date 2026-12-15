@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
 
@@ -65,6 +66,7 @@ func AddSubjectService(
 		Credit:         req.Credit,
 		CourseID:       req.CourseID,
 		SyllabusPdfURL: req.SyllabusPdfURL,
+		SubjectUUID:    uuid.NewString(),
 	}
 	if err := app.DB.Create(subject).Error; err != nil {
 		return http.StatusInternalServerError, nil, err
