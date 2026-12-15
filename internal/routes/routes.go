@@ -167,12 +167,12 @@ func SetupRouter(app *config.AppData) *gin.Engine {
 		)
 
 		{
-			coursesGroup := api.Group("/courses", middleware.RequireAuth(app.JWTSecret))
+			coursesGroup := api.Group("/courses")
 
 			coursesGroup.GET("", handlers.GetAllCoursesHandler(app))
 			coursesGroup.GET("/:id", handlers.GetCourseByIDHandler(app))
 
-			adminCourses := coursesGroup.Group("", middleware.AdminOnly())
+			adminCourses := coursesGroup.Group("", middleware.RequireAuth(app.JWTSecret), middleware.AdminOnly())
 			{
 				adminCourses.POST("", handlers.AddCourseHandler(app))
 				adminCourses.PATCH("/:id", handlers.EditCourseHandler(app))
