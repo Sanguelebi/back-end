@@ -299,6 +299,16 @@ definitions:
         example: Faculties fetched succesfully!
         type: string
     type: object
+  models.JsonGetPrerequisitesResponse:
+    properties:
+      message:
+        example: Prerequisites fetched succesfully!
+        type: string
+      prerequisites:
+        items:
+          $ref: '#/definitions/models.SubjectPrerequisite'
+        type: array
+    type: object
   models.JsonGetPrioritiesResponse:
     properties:
       message:
@@ -618,6 +628,15 @@ definitions:
         items:
           type: integer
         type: array
+    type: object
+  models.SubjectPrerequisite:
+    properties:
+      bucket_id:
+        type: integer
+      prerequisite_id:
+        type: integer
+      subject_id:
+        type: integer
     type: object
   models.SubjectStudentOverviewResponse:
     properties:
@@ -1308,6 +1327,45 @@ paths:
       security:
       - BearerAuth: []
       summary: Delete a prerequisite
+      tags:
+      - subjects
+    get:
+      consumes:
+      - application/json
+      description: Returns all prerequisite rows (including bucket_id) for a given
+        subject_id. Non-student roles only.
+      parameters:
+      - description: Subject ID
+        in: query
+        name: subject_id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.JsonGetPrerequisitesResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "401":
+          description: Error returned will be 'Unauthorized from access.'
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get prerequisites for a subject
       tags:
       - subjects
     patch:

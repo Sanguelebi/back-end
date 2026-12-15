@@ -150,6 +150,32 @@ func DeleteSubjectHandler(app *config.AppData) gin.HandlerFunc {
 	}
 }
 
+func GetPrerequisitesBySubjectHandler(app *config.AppData) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		rawSubjectId := c.Query("subject_id")
+		parsedId, err := strconv.ParseUint(rawSubjectId, 10, 64)
+		if err != nil || parsedId == 0 {
+			c.JSON(http.StatusBadRequest, models.JsonErrorResponse{
+				Error: "Invalid or missing subject_id.",
+			})
+			return
+		}
+
+		status, prerequisites, err := services.GetPrerequisitesBySubjectService(app, uint(parsedId))
+		if err != nil {
+			c.JSON(status, models.JsonErrorResponse{
+				Error: err.Error(),
+			})
+			return
+		}
+
+		c.JSON(status, models.JsonGetPrerequisitesResponse{
+			Message:       "Prerequisites fetched succesfully!",
+			Prerequisites: prerequisites,
+		})
+	}
+}
+
 func AddPrerequisiteHandler(app *config.AppData) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		var req models.AddSubjectPrerequisiteRequest

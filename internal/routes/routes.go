@@ -148,6 +148,12 @@ func SetupRouter(app *config.AppData) *gin.Engine {
 			handlers.DeleteStudentChoosableSubjectHandler(app),
 		)
 
+		api.GET("/prerequisite",
+			middleware.RequireAuth(app.JWTSecret),
+			middleware.EveryoneButStudent(),
+			handlers.GetPrerequisitesBySubjectHandler(app),
+		)
+
 		api.POST("/prerequisite",
 			middleware.RequireAuth(app.JWTSecret),
 			middleware.EveryoneButStudent(),

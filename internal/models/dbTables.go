@@ -180,11 +180,11 @@ type Subject struct {
 }
 
 type SubjectPrerequisite struct {
-	SubjectId             uint    `gorm:"primaryKey;type:integer;not null"`
-	Subject               Subject `gorm:"foreignKey:SubjectId;constraint:OnUpdate:CASCADE,OnDelete:CASCADE;"`
-	SubjectPrerequisiteId uint    `gorm:"primaryKey;type:integer;not null"`
-	PrerequisiteSubject   Subject `gorm:"foreignKey:SubjectPrerequisiteId;constraint:OnUpdate:CASCADE,OnDelete:CASCADE;"`
-	BucketId              uint    `gorm:"type:integer;not null"`
+	SubjectId             uint    `json:"subject_id" gorm:"primaryKey;type:integer;not null"`
+	Subject               Subject `json:"-" gorm:"foreignKey:SubjectId;constraint:OnUpdate:CASCADE,OnDelete:CASCADE;"`
+	SubjectPrerequisiteId uint    `json:"prerequisite_id" gorm:"primaryKey;type:integer;not null"`
+	PrerequisiteSubject   Subject `json:"-" gorm:"foreignKey:SubjectPrerequisiteId;constraint:OnUpdate:CASCADE,OnDelete:CASCADE;"`
+	BucketId              uint    `json:"bucket_id" gorm:"type:integer;not null"`
 }
 
 type EnrollmentTable struct {

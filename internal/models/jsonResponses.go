@@ -49,6 +49,13 @@ type JsonGetSubjectsResponse struct {
 	Subjects []Subject `json:"subjects"`
 }
 
+// ==== PREREQUISITES ====
+
+type JsonGetPrerequisitesResponse struct {
+	Message       string                `json:"message" example:"Prerequisites fetched succesfully!"`
+	Prerequisites []SubjectPrerequisite `json:"prerequisites"`
+}
+
 // ==== FACULTIES ====
 type JsonGetFacultiesResponse struct {
 	Message   string    `json:"message" example:"Faculties fetched succesfully!"`

@@ -62,6 +62,21 @@ func _doc_EditSubject() {}
 // @Router /subjects [delete]
 func _doc_DeleteSubject() {}
 
+// @Summary Get prerequisites for a subject
+// @Description Returns all prerequisite rows (including bucket_id) for a given subject_id. Non-student roles only.
+// @Tags subjects
+// @Accept json
+// @Security BearerAuth
+// @Produce json
+// @Param subject_id query int true "Subject ID"
+// @Success 200 {object} models.JsonGetPrerequisitesResponse
+// @Failure 400 {object} models.JsonErrorResponse
+// @Failure 401 {object} models.JsonErrorResponse "Error returned will be 'Unauthorized from access.'"
+// @Failure 403 {object} models.JsonErrorResponse
+// @Failure 500 {object} models.JsonErrorResponse
+// @Router /prerequisite [get]
+func _doc_GetPrerequisitesBySubject() {}
+
 // @Summary Add a prerequisite
 // @Description Adds a prerequisite subject to a subject. Non-student roles only.
 // @Tags subjects

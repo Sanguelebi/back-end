@@ -131,6 +131,24 @@ func DeleteSubjectService(
 	return http.StatusOK, nil
 }
 
+func GetPrerequisitesBySubjectService(app *config.AppData, subjectId uint) (int, []models.SubjectPrerequisite, error) {
+	if subjectId == 0 {
+		return http.StatusBadRequest, nil, errors.New("Invalid subject ID.")
+	}
+
+	var prerequisites []models.SubjectPrerequisite
+	err := app.DB.Model(&models.SubjectPrerequisite{}).
+		Where("subject_id = ?", subjectId).
+		Order("bucket_id ASC, subject_prerequisite_id ASC").
+		Find(&prerequisites).Error
+
+	if err != nil {
+		return http.StatusInternalServerError, nil, err
+	}
+
+	return http.StatusOK, prerequisites, nil
+}
+
 func AddPrerequisiteService(app *config.AppData, prerequisiteOf, prerequisiteId, whichBucket uint) (int, error) {
 	// Prerequisite per subject must be unique.
 	// This means that there shouldn't be any duplicate prerequisites in different buckets.
