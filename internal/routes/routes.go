@@ -219,6 +219,36 @@ func SetupRouter(app *config.AppData) *gin.Engine {
 			)
 		}
 
+		{
+			importGroup := api.Group("/import")
+			importGroup.Use(
+				middleware.RequireAuth(app.JWTSecret),
+				middleware.EveryoneButStudent(),
+			)
+
+			{
+				/*
+					e.g. POST /api/import/csv/subjects
+
+					- faculties
+					- courses
+					- users
+					- coordinator_courses
+					- lecturers
+					- subjects
+					- subject_groups
+					- subject_prerequisites
+					- choosable_subjects
+					- student_subject_allowance
+					- enrollment_table
+				*/
+				importGroup.POST(
+					"/csv/:template",
+					handlers.ImportCSVTemplateHandler(app.S3, app.S3Bucket, app.DB),
+				)
+			}
+		}
+
 		// === Registrations ===
 		{
 			registrations := api.Group("/registrations")
