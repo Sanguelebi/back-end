@@ -50,6 +50,7 @@ func ConnectDB(cfg *config.DBConfig) (*gorm.DB, error) {
 		&models.ActiveRegistration{},
 		&models.InactiveRegistration{},
 		&models.StudentSubjectAllowance{},
+		&models.RefreshToken{},
 	)
 
 	sqlDB.SetMaxIdleConns(10)

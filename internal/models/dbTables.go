@@ -148,6 +148,27 @@ type Users struct {
 	CourseIDs []uint `gorm:"-" json:"course_ids,omitempty"`
 }
 
+type RefreshTokenStatus int16
+
+const (
+	RefreshTokenActive  RefreshTokenStatus = 1
+	RefreshTokenRotated RefreshTokenStatus = 2
+	RefreshTokenRevoked RefreshTokenStatus = 3
+)
+
+type RefreshToken struct {
+	ID         uint               `gorm:"primaryKey;autoIncrement" json:"id"`
+	UserID     uint               `gorm:"not null;index" json:"user_id"`
+	User       Users              `gorm:"foreignKey:UserID;constraint:OnDelete:CASCADE" json:"-"`
+	FamilyID   string             `gorm:"type:varchar(36);not null;index" json:"family_id"`
+	TokenHash  string             `gorm:"type:char(64);not null;uniqueIndex" json:"-"`
+	Status     RefreshTokenStatus `gorm:"type:smallint;not null" json:"status"`
+	RememberMe bool               `gorm:"not null;default:false" json:"remember_me"`
+	ExpiresAt  time.Time          `gorm:"not null;index" json:"expires_at"`
+	RevokedAt  *time.Time         `json:"revoked_at,omitempty"`
+	CreatedAt  time.Time          `gorm:"not null" json:"created_at"`
+}
+
 type Course struct {
 	ID          uint   `gorm:"primaryKey;autoIncrement" json:"id"`
 	Name        string `gorm:"type:varchar(255);not null;uniqueIndex:ux_courses_faculty_name,priority:2" json:"name"`

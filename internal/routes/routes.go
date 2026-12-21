@@ -219,6 +219,7 @@ func SetupRouter(app *config.AppData) *gin.Engine {
 		api.GET("/faculties", handlers.GetFacultiesHandler(app))
 
 		api.POST("/login", handlers.LoginHandler(app))
+		api.POST("/refresh", handlers.RefreshHandler(app))
 		api.POST("/logout", handlers.LogoutHandler(app))
 
 		// === File Operations ===

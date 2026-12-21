@@ -1,7 +1,7 @@
 package middleware
 
 import (
-	"fmt"
+	"math"
 	"net/http"
 
 	"course-selection-platform/internal/models"
@@ -13,40 +13,39 @@ import (
 func RequireAuth(secret []byte) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		tokenString, err := c.Cookie("token")
-		if err != nil {
+		if err != nil || tokenString == "" {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Missing token"})
 			return
 		}
 
-		// Try to parse the JWT.
-		token, err := jwt.Parse(tokenString, func(token *jwt.Token) (interface{}, error) {
-			if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
-				return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
-			}
-			return secret, nil
-		})
-
-		if err != nil || !token.Valid {
+		token, err := jwt.Parse(
+			tokenString,
+			func(token *jwt.Token) (any, error) {
+				return secret, nil
+			},
+			jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}),
+			jwt.WithExpirationRequired(),
+		)
+		if err != nil || token == nil || !token.Valid {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Invalid or expired token"})
 			return
 		}
 
-		// Set key/value pairs from the decoded token to the Gin Request, so that other endpoints don't have to decode it.
-		if claims, ok := token.Claims.(jwt.MapClaims); ok {
-			if subFloat, ok := claims["sub"].(float64); ok {
-				c.Set("userID", uint(subFloat))
-			} else {
-				c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Invalid user ID format in token"})
-				return
-			}
-
-			c.Set("userRole", claims["role"])
-			c.Set("userEmail", claims["email"])
-		} else {
+		claims, ok := token.Claims.(jwt.MapClaims)
+		if !ok {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Invalid token payload"})
 			return
 		}
 
+		subFloat, ok := claims["sub"].(float64)
+		if !ok || subFloat <= 0 || subFloat != math.Trunc(subFloat) {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Invalid user ID format in token"})
+			return
+		}
+
+		c.Set("userID", uint(subFloat))
+		c.Set("userRole", claims["role"])
+		c.Set("userEmail", claims["email"])
 		c.Next()
 	}
 }
