@@ -464,6 +464,8 @@ definitions:
         example: securepassword123
         minLength: 8
         type: string
+      remember_me:
+        type: boolean
     required:
     - email
     - password

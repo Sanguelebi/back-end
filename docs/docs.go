@@ -3415,6 +3415,9 @@ const docTemplate = `{
                     "type": "string",
                     "minLength": 8,
                     "example": "securepassword123"
+                },
+                "remember_me": {
+                    "type": "boolean"
                 }
             }
         },

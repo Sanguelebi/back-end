@@ -7,40 +7,38 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
+	"time"
 
+	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
-func LoginService(email, plainPassword string, app *config.AppData) (string, models.LoginUserResponse, error) {
-	var user models.Users
+var (
+	ErrInvalidCredentials  = errors.New("invalid email or password")
+	ErrInvalidRefreshToken = errors.New("invalid or expired refresh token")
+)
 
-	err := app.DB.Where("email = ?", email).First(&user).Error
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return "", models.LoginUserResponse{}, errors.New("invalid email or password")
-		}
-		return "", models.LoginUserResponse{}, err
-	}
+type AuthTokens struct {
+	AccessToken  string
+	RefreshToken string
+	RememberMe   bool
+	User         models.LoginUserResponse
+}
 
-	if len(user.Password) == 0 || len(plainPassword) > 72 {
-		return "", models.LoginUserResponse{}, errors.New("invalid email or password")
-	}
-
-	if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(plainPassword)); err != nil {
-		return "", models.LoginUserResponse{}, errors.New("invalid email or password")
-	}
-
+func buildLoginUserResponse(db *gorm.DB, user models.Users) (models.LoginUserResponse, error) {
 	var courseIDs []uint
 	if user.Role == models.RoleCordinator {
-		if err := app.DB.Model(&models.CoordinatorCourse{}).
+		if err := db.Model(&models.CoordinatorCourse{}).
 			Where("user_id = ?", user.ID).
 			Pluck("course_id", &courseIDs).Error; err != nil {
-			return "", models.LoginUserResponse{}, err
+			return models.LoginUserResponse{}, err
 		}
 	}
 
-	userResponse := models.LoginUserResponse{
+	return models.LoginUserResponse{
 		ID:            user.ID,
 		Email:         user.Email,
 		Role:          user.Role.String(),
@@ -50,16 +48,196 @@ func LoginService(email, plainPassword string, app *config.AppData) (string, mod
 		CourseID:      user.CourseID,
 		CourseIDs:     courseIDs,
 		StudentStatus: user.StudentStatus,
-	}
+	}, nil
+}
 
-	loginDTO := userResponse.CreateLoginToken()
-
-	tokenString, err := auth.GenerateToken(*loginDTO, app.JWTSecret)
+func LoginService(email, plainPassword string, rememberMe bool, app *config.AppData) (AuthTokens, error) {
+	var user models.Users
+	err := app.DB.Where("email = ?", email).First(&user).Error
 	if err != nil {
-		return "", models.LoginUserResponse{}, err
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return AuthTokens{}, ErrInvalidCredentials
+		}
+		return AuthTokens{}, err
 	}
 
-	return tokenString, userResponse, nil
+	if len(user.Password) == 0 || len(plainPassword) > 72 {
+		return AuthTokens{}, ErrInvalidCredentials
+	}
+	if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(plainPassword)); err != nil {
+		return AuthTokens{}, ErrInvalidCredentials
+	}
+
+	userResponse, err := buildLoginUserResponse(app.DB, user)
+	if err != nil {
+		return AuthTokens{}, err
+	}
+
+	accessToken, err := auth.GenerateToken(*userResponse.CreateLoginToken(), app.JWTSecret)
+	if err != nil {
+		return AuthTokens{}, err
+	}
+
+	rawRefresh, refreshHash, err := auth.GenerateRefreshToken()
+	if err != nil {
+		return AuthTokens{}, err
+	}
+
+	now := time.Now().UTC()
+	rt := models.RefreshToken{
+		UserID:     user.ID,
+		FamilyID:   uuid.NewString(),
+		TokenHash:  refreshHash,
+		Status:     models.RefreshTokenActive,
+		RememberMe: rememberMe,
+		ExpiresAt:  now.Add(auth.RefreshTokenTTL(rememberMe)),
+		CreatedAt:  now,
+	}
+	if err := app.DB.Create(&rt).Error; err != nil {
+		return AuthTokens{}, err
+	}
+
+	return AuthTokens{
+		AccessToken:  accessToken,
+		RefreshToken: rawRefresh,
+		RememberMe:   rememberMe,
+		User:         userResponse,
+	}, nil
+}
+
+func RefreshService(rawRefresh string, app *config.AppData) (AuthTokens, error) {
+	if strings.TrimSpace(rawRefresh) == "" {
+		return AuthTokens{}, ErrInvalidRefreshToken
+	}
+
+	tokenHash := auth.HashRefreshToken(rawRefresh)
+	var (
+		reusedFamilyID string
+		result         AuthTokens
+	)
+
+	err := app.DB.Transaction(func(tx *gorm.DB) error {
+		var rt models.RefreshToken
+		err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
+			Where("token_hash = ?", tokenHash).
+			First(&rt).Error
+		if err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return ErrInvalidRefreshToken
+			}
+			return err
+		}
+
+		// Reuse of an already-rotated token means a possible leak: flag family for revocation after rollback.
+		if rt.Status == models.RefreshTokenRotated {
+			reusedFamilyID = rt.FamilyID
+			return ErrInvalidRefreshToken
+		}
+		if rt.Status != models.RefreshTokenActive {
+			return ErrInvalidRefreshToken
+		}
+
+		now := time.Now().UTC()
+		if !rt.ExpiresAt.After(now) {
+			return ErrInvalidRefreshToken
+		}
+
+		res := tx.Model(&models.RefreshToken{}).
+			Where("id = ? AND status = ?", rt.ID, models.RefreshTokenActive).
+			Update("status", models.RefreshTokenRotated)
+		if res.Error != nil {
+			return res.Error
+		}
+		if res.RowsAffected != 1 {
+			return ErrInvalidRefreshToken
+		}
+
+		var user models.Users
+		if err := tx.First(&user, rt.UserID).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return ErrInvalidRefreshToken
+			}
+			return err
+		}
+
+		userResponse, err := buildLoginUserResponse(tx, user)
+		if err != nil {
+			return err
+		}
+
+		newAccess, err := auth.GenerateToken(*userResponse.CreateLoginToken(), app.JWTSecret)
+		if err != nil {
+			return err
+		}
+
+		newRawRefresh, newHash, err := auth.GenerateRefreshToken()
+		if err != nil {
+			return err
+		}
+
+		next := models.RefreshToken{
+			UserID:     user.ID,
+			FamilyID:   rt.FamilyID,
+			TokenHash:  newHash,
+			Status:     models.RefreshTokenActive,
+			RememberMe: rt.RememberMe,
+			ExpiresAt:  now.Add(auth.RefreshTokenTTL(rt.RememberMe)),
+			CreatedAt:  now,
+		}
+		if err := tx.Create(&next).Error; err != nil {
+			return err
+		}
+
+		result = AuthTokens{
+			AccessToken:  newAccess,
+			RefreshToken: newRawRefresh,
+			RememberMe:   rt.RememberMe,
+			User:         userResponse,
+		}
+		return nil
+	})
+
+	// Run family revocation outside the rolled-back transaction so it actually commits.
+	if reusedFamilyID != "" {
+		now := time.Now().UTC()
+		if revokeErr := app.DB.Model(&models.RefreshToken{}).
+			Where("family_id = ? AND status = ?", reusedFamilyID, models.RefreshTokenActive).
+			Updates(map[string]any{
+				"status":     models.RefreshTokenRevoked,
+				"revoked_at": now,
+			}).Error; revokeErr != nil {
+			return AuthTokens{}, revokeErr
+		}
+	}
+
+	if err != nil {
+		return AuthTokens{}, err
+	}
+	return result, nil
+}
+
+func LogoutService(rawRefresh string, app *config.AppData) error {
+	if strings.TrimSpace(rawRefresh) == "" {
+		return nil
+	}
+
+	tokenHash := auth.HashRefreshToken(rawRefresh)
+	var rt models.RefreshToken
+	err := app.DB.Select("family_id").Where("token_hash = ?", tokenHash).First(&rt).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil
+		}
+		return err
+	}
+
+	now := time.Now().UTC()
+	return app.DB.Model(&models.RefreshToken{}).
+		Where("family_id = ? AND status = ?", rt.FamilyID, models.RefreshTokenActive).
+		Updates(map[string]any{
+			"status":     models.RefreshTokenRevoked,
+			"revoked_at": now,
+		}).Error
 }
 
 func GetAllUsersService(app *config.AppData) ([]models.Users, error) {

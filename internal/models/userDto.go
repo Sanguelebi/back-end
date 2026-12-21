@@ -91,8 +91,9 @@ func (u *Users) ApplyEdit(e *EditUserRequest) {
 }
 
 type LoginUserRequest struct {
-	Email    string `json:"email" validate:"required,email" example:"student@example.com"`
-	Password string `json:"password" validate:"required,min=8" example:"securepassword123"`
+	Email      string `json:"email" validate:"required,email" example:"student@example.com"`
+	Password   string `json:"password" validate:"required,min=8" example:"securepassword123"`
+	RememberMe bool   `json:"remember_me"`
 }
 
 type LoginUserResponse struct {
