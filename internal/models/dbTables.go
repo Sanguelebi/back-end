@@ -139,8 +139,8 @@ type Users struct {
 	FirstName     string         `gorm:"type:varchar(255);not null" json:"first_name"`
 	LastName      string         `gorm:"type:varchar(255);not null" json:"last_name"`
 	Gender        Gender         `gorm:"type:smallint;not null" json:"gender" swaggertype:"string" example:"male"`
-	PersonalNo    string         `gorm:"type:varchar(255);not null" json:"personal_no"`
-	PhoneNumber   string         `gorm:"type:varchar(255);not null" json:"phone_number"`
+	PersonalNo    string         `gorm:"type:varchar(255);" json:"personal_no"`
+	PhoneNumber   string         `gorm:"type:varchar(255);" json:"phone_number"`
 	PhotoUrl      string         `gorm:"type:text;not null" json:"photo_url"`
 	StudentStatus *StudentStatus `gorm:"type:smallint" json:"student_status" swaggertype:"string" example:"active"`
 
@@ -278,6 +278,7 @@ const (
 	RoleCordinator
 	RoleManager
 	RoleAdmin
+	RoleSuperAdmin
 )
 
 func (s Role) String() string {
@@ -290,6 +291,8 @@ func (s Role) String() string {
 		return "manager"
 	case RoleAdmin:
 		return "admin"
+	case RoleSuperAdmin:
+		return "superadmin"
 	default:
 		return ""
 	}
@@ -310,6 +313,8 @@ func (r *Role) UnmarshalJSON(data []byte) error {
 		*r = RoleManager
 	case "coordinator":
 		*r = RoleCordinator
+	case "superadmin":
+		*r = RoleSuperAdmin
 	default:
 		return fmt.Errorf("Invalid role provided: %q", s)
 	}
