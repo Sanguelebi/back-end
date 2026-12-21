@@ -3,12 +3,16 @@ package main
 import (
 	"course-selection-platform/config"
 	"course-selection-platform/database"
+	"course-selection-platform/internal/models"
 	"course-selection-platform/internal/routes"
+	"errors"
 	"log"
 	"os"
 
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
+	"golang.org/x/crypto/bcrypt"
+	"gorm.io/gorm"
 )
 
 //go:generate swag init -d ../../swagger_source,../../internal/models -g api_info.go -o ../../docs --parseInternal
@@ -37,9 +41,48 @@ func main() {
 
 	// Run Database Seeder
 	if gin.Mode() == gin.DebugMode {
-		log.Println("[INFO] Running in debug mode. Executing seeder...")
-		if err := database.SeedDatabase(appData.DB); err != nil {
-			log.Printf("Database seeding failed: %v", err)
+		/*
+			log.Println("[INFO] Running in debug mode. Executing seeder...")
+			if err := database.SeedDatabase(appData.DB); err != nil {
+				log.Printf("Database seeding failed: %v", err)
+			}
+		*/
+	}
+
+	// Create a super-admin.
+	adminUsername := os.Getenv("ADMIN_USERNAME")
+	adminPassword := os.Getenv("ADMIN_PASSWORD")
+
+	if adminUsername != "" && adminPassword != "" {
+		var adminUser models.Users
+		err := appData.DB.Model(&models.Users{}).Where("email = ?", adminUsername).First(&adminUser).Error
+		if err != nil {
+			if !errors.Is(err, gorm.ErrRecordNotFound) {
+				log.Fatalf("Error! %s", err.Error())
+			}
+
+			hashedPassword, err := bcrypt.GenerateFromPassword([]byte(adminPassword), bcrypt.DefaultCost)
+			if err != nil {
+				log.Fatalf("Error hashing super admin password: %s", err.Error())
+			}
+
+			superAdmin := models.Users{
+				Email:         adminUsername,
+				Password:      string(hashedPassword),
+				Role:          models.RoleSuperAdmin,
+				FirstName:     "Super",
+				LastName:      "Admin",
+				Gender:        models.Male,
+				PersonalNo:    "",
+				PhoneNumber:   "",
+				PhotoUrl:      "",
+				StudentStatus: nil,
+				CourseID:      nil,
+			}
+
+			if err := appData.DB.Create(&superAdmin).Error; err != nil {
+				log.Fatalf("Error creating super admin: %s", err.Error())
+			}
 		}
 	}
 
