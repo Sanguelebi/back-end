@@ -320,3 +320,37 @@ func DeletePrerequisiteService(app *config.AppData, prerequisiteOf, prerequisite
 
 	return http.StatusOK, nil
 }
+
+type AddSubjectGroupRequest struct {
+	SubjectId   uint               `example:"Subject ID" json:"subject_id"`
+	Day         int8               `example:"1" json:"day"`
+	From        string             `example:"10:00" json:"from"`
+	To          string             `example:"12:00" json:"to"`
+	MaxStudent  int8               `example:"20" json:"max_student"`
+	LectureType models.LectureType `swaggertype:"string" example:"lecture" json:"lecture_type"`
+	LecturerId  uint               `json:"lecturer_id"`
+}
+
+/*
+func AddSubjectGroupService(app *config.AppData, req AddSubjectGroupRequest) (int, uint, error) {
+	// Check if a group on the same day and time exist for that subject.
+	// If not, then check how many groups does the subject have.
+	// If that's also correct, then add it.
+
+	err := app.DB.Model(&models.SubjectGroup{}).Where("")
+}
+
+type SubjectGroup struct {
+	ID          uint        `gorm:"primaryKey;autoIncrement" json:"id"`
+	GroupNo     int16       `gorm:"type:smallint;not null" json:"group_no"`
+	SubjectId   uint        `gorm:"type:integer;not null" json:"subject_id"`
+	Subject     *Subject    `gorm:"foreignKey:SubjectId;constraint:OnUpdate:CASCADE,OnDelete:CASCADE;" json:"subject,omitempty"`
+	Day         int8        `gorm:"type:smallint;not null" json:"day"`
+	From        string      `gorm:"type:varchar(5);not null" json:"from"`
+	To          string      `gorm:"type:varchar(5);not null" json:"to"`
+	MaxStudent  int8        `gorm:"type:smallint;not null" json:"max_student"`
+	LectureType LectureType `gorm:"type:smallint;not null" swaggertype:"string" example:"lecture" json:"lecture_type"`
+	LecturerId  uint        `gorm:"type:integer;not null" json:"lecturer_id"`
+	Lecturer    Lecturer    `gorm:"foreignKey:LecturerId;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT;" json:"lecturer"`
+}
+*/
