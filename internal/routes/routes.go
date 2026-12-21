@@ -172,6 +172,33 @@ func SetupRouter(app *config.AppData) *gin.Engine {
 			handlers.DeletePrerequisiteHandler(app),
 		)
 
+		// === Subject Groups ===
+		{
+			subjectGroups := api.Group("/subject-groups")
+			subjectGroups.Use(
+				middleware.RequireAuth(app.JWTSecret),
+			)
+
+			subjectGroups.GET("",
+				handlers.GetSubjectGroupsHandler(app),
+			)
+			subjectGroups.GET("/:id",
+				handlers.GetSubjectGroupByIDHandler(app),
+			)
+			subjectGroups.POST("",
+				middleware.EveryoneButStudent(),
+				handlers.AddSubjectGroupHandler(app),
+			)
+			subjectGroups.PATCH("/:id",
+				middleware.EveryoneButStudent(),
+				handlers.EditSubjectGroupHandler(app),
+			)
+			subjectGroups.DELETE("/:id",
+				middleware.EveryoneButStudent(),
+				handlers.DeleteSubjectGroupHandler(app),
+			)
+		}
+
 		{
 			coursesGroup := api.Group("/courses")
 

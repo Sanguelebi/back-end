@@ -1895,6 +1895,330 @@ const docTemplate = `{
                 }
             }
         },
+        "/subject-groups": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Returns all subject groups with their sorted weekly sessions and lecturer details. Optionally filter by subject_id. Non-student roles only.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "subjects"
+                ],
+                "summary": "Get subject groups",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Filter by subject ID",
+                        "name": "subject_id",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonGetSubjectGroupsResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid subject_id.",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Creates a new subject group along with any number of weekly sessions in one transaction. A subject can have at most 3 groups (group_no 1-3). Non-student roles only.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "subjects"
+                ],
+                "summary": "Add a subject group",
+                "parameters": [
+                    {
+                        "description": "Subject group and sessions payload",
+                        "name": "subjectGroup",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/models.AddSubjectGroupRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonAddSubjectGroupResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid payload, invalid session fields, or subject already has 3 groups.",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Subject or lecturer not found.",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/subject-groups/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Returns a single subject group by its primary key ID, including its sorted sessions and lecturer details. Non-student roles only.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "subjects"
+                ],
+                "summary": "Get a subject group by ID",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Subject group ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonGetSubjectGroupResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid group id.",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "subject group not found",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Deletes a subject group and all of its sessions in one transaction. Non-student roles only.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "subjects"
+                ],
+                "summary": "Delete a subject group",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Subject group ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Subject group successfully deleted.",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonSuccesfulResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid group id.",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "subject group not found",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Updates a subject group's max_student and/or replaces all of its sessions atomically. Omit sessions to leave them untouched; pass an array (including []) to replace them. Non-student roles only.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "subjects"
+                ],
+                "summary": "Edit a subject group",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Subject group ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Fields to update (provide max_student, sessions, or both)",
+                        "name": "subjectGroup",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/models.EditSubjectGroupRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Subject group successfully edited!",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonSuccesfulResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid group id, invalid payload, no fields provided, or invalid session fields.",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Subject group or lecturer not found.",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/subjects": {
             "get": {
                 "description": "Retrieves a paginated list of subjects, with optional filtering by faculty ID, course ID, or both, plus partial subject name.",
@@ -2460,6 +2784,25 @@ const docTemplate = `{
                 }
             }
         },
+        "models.AddSubjectGroupRequest": {
+            "type": "object",
+            "properties": {
+                "max_student": {
+                    "type": "integer",
+                    "example": 20
+                },
+                "sessions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.SessionInput"
+                    }
+                },
+                "subject_id": {
+                    "type": "integer",
+                    "example": 1
+                }
+            }
+        },
         "models.AddSubjectPrerequisiteRequest": {
             "type": "object",
             "properties": {
@@ -2511,7 +2854,7 @@ const docTemplate = `{
                 "subject_groups": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/models.SubjectGroup"
+                        "$ref": "#/definitions/models.SubjectGroupResponse"
                     }
                 }
             }
@@ -2582,6 +2925,21 @@ const docTemplate = `{
                 "name": {
                     "type": "string",
                     "example": "კომპიუტერული მეცნიერება და IT"
+                }
+            }
+        },
+        "models.EditSubjectGroupRequest": {
+            "type": "object",
+            "properties": {
+                "max_student": {
+                    "type": "integer",
+                    "example": 20
+                },
+                "sessions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.SessionInput"
+                    }
                 }
             }
         },
@@ -2740,6 +3098,19 @@ const docTemplate = `{
                 }
             }
         },
+        "models.JsonAddSubjectGroupResponse": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "message": {
+                    "type": "string",
+                    "example": "Subject group successfully added!"
+                }
+            }
+        },
         "models.JsonAddUserResponse": {
             "type": "object",
             "properties": {
@@ -2869,6 +3240,33 @@ const docTemplate = `{
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/models.StudentPriorityList"
+                    }
+                }
+            }
+        },
+        "models.JsonGetSubjectGroupResponse": {
+            "type": "object",
+            "properties": {
+                "message": {
+                    "type": "string",
+                    "example": "Subject group fetched successfully!"
+                },
+                "subject_group": {
+                    "$ref": "#/definitions/models.SubjectGroupResponse"
+                }
+            }
+        },
+        "models.JsonGetSubjectGroupsResponse": {
+            "type": "object",
+            "properties": {
+                "message": {
+                    "type": "string",
+                    "example": "Subject groups fetched successfully!"
+                },
+                "subject_groups": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.SubjectGroupResponse"
                     }
                 }
             }
@@ -3157,6 +3555,31 @@ const docTemplate = `{
                 }
             }
         },
+        "models.SessionInput": {
+            "type": "object",
+            "properties": {
+                "day": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "from": {
+                    "type": "string",
+                    "example": "10:00"
+                },
+                "lecture_type": {
+                    "type": "string",
+                    "example": "lecture"
+                },
+                "lecturer_id": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "to": {
+                    "type": "string",
+                    "example": "12:00"
+                }
+            }
+        },
         "models.StudentPriorityList": {
             "type": "object",
             "properties": {
@@ -3263,26 +3686,10 @@ const docTemplate = `{
         "models.SubjectGroup": {
             "type": "object",
             "properties": {
-                "day": {
-                    "type": "integer"
-                },
-                "from": {
-                    "type": "string"
-                },
                 "group_no": {
                     "type": "integer"
                 },
                 "id": {
-                    "type": "integer"
-                },
-                "lecture_type": {
-                    "type": "string",
-                    "example": "lecture"
-                },
-                "lecturer": {
-                    "$ref": "#/definitions/models.Lecturer"
-                },
-                "lecturer_id": {
                     "type": "integer"
                 },
                 "max_student": {
@@ -3293,9 +3700,6 @@ const docTemplate = `{
                 },
                 "subject_id": {
                     "type": "integer"
-                },
-                "to": {
-                    "type": "string"
                 }
             }
         },
@@ -3319,6 +3723,65 @@ const docTemplate = `{
                     "items": {
                         "type": "integer"
                     }
+                }
+            }
+        },
+        "models.SubjectGroupResponse": {
+            "type": "object",
+            "properties": {
+                "group_no": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "max_student": {
+                    "type": "integer"
+                },
+                "sessions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.SubjectGroupSession"
+                    }
+                },
+                "subject": {
+                    "$ref": "#/definitions/models.Subject"
+                },
+                "subject_id": {
+                    "type": "integer"
+                }
+            }
+        },
+        "models.SubjectGroupSession": {
+            "type": "object",
+            "properties": {
+                "day": {
+                    "type": "integer"
+                },
+                "from": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "lecture_type": {
+                    "type": "string",
+                    "example": "lecture"
+                },
+                "lecturer": {
+                    "$ref": "#/definitions/models.Lecturer"
+                },
+                "lecturer_id": {
+                    "type": "integer"
+                },
+                "subject_group": {
+                    "$ref": "#/definitions/models.SubjectGroup"
+                },
+                "subject_group_id": {
+                    "type": "integer"
+                },
+                "to": {
+                    "type": "string"
                 }
             }
         },

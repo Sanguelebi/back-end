@@ -113,3 +113,20 @@ type JsonRegistrationWindowErrorResponse struct {
 	Error string              `json:"error" example:"Registration has not started yet."`
 	Data  *ActiveRegistration `json:"data,omitempty"`
 }
+
+// ==== SUBJECT GROUPS ====
+
+type JsonGetSubjectGroupsResponse struct {
+	Message       string                 `json:"message" example:"Subject groups fetched successfully!"`
+	SubjectGroups []SubjectGroupResponse `json:"subject_groups"`
+}
+
+type JsonGetSubjectGroupResponse struct {
+	Message      string               `json:"message" example:"Subject group fetched successfully!"`
+	SubjectGroup SubjectGroupResponse `json:"subject_group"`
+}
+
+type JsonAddSubjectGroupResponse struct {
+	Message string `json:"message" example:"Subject group successfully added!"`
+	ID      uint   `json:"id" example:"1"`
+}

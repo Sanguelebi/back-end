@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"sort"
+	"time"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -319,4 +321,385 @@ func DeletePrerequisiteService(app *config.AppData, prerequisiteOf, prerequisite
 	}
 
 	return http.StatusOK, nil
+}
+
+const maxGroupsPerSubject = 3
+
+// ==================== GET ====================
+
+// Pass subjectID = 0 to fetch all groups, or a specific subject ID to filter.
+func GetSubjectGroupsService(app *config.AppData, subjectID uint) (int, []models.SubjectGroupResponse, error) {
+	query := app.DB.Model(&models.SubjectGroup{}).Order("subject_id ASC, group_no ASC")
+	if subjectID > 0 {
+		query = query.Where("subject_id = ?", subjectID)
+	}
+
+	var groups []models.SubjectGroup
+	if err := query.Find(&groups).Error; err != nil {
+		return http.StatusInternalServerError, nil, err
+	}
+	if len(groups) == 0 {
+		return http.StatusOK, []models.SubjectGroupResponse{}, nil
+	}
+
+	groupIDs := make([]uint, len(groups))
+	for i, g := range groups {
+		groupIDs[i] = g.ID
+	}
+
+	var sessions []models.SubjectGroupSession
+	if err := app.DB.Preload("Lecturer").Where("subject_group_id IN ?", groupIDs).Find(&sessions).Error; err != nil {
+		return http.StatusInternalServerError, nil, err
+	}
+
+	byGroup := make(map[uint][]models.SubjectGroupSession, len(groups))
+	for _, s := range sessions {
+		byGroup[s.SubjectGroupId] = append(byGroup[s.SubjectGroupId], s)
+	}
+
+	res := make([]models.SubjectGroupResponse, len(groups))
+	for i, g := range groups {
+		groupSessions := byGroup[g.ID]
+		if groupSessions == nil {
+			groupSessions = []models.SubjectGroupSession{}
+		}
+		sortSessions(groupSessions)
+
+		res[i] = models.SubjectGroupResponse{
+			ID:         g.ID,
+			GroupNo:    g.GroupNo,
+			SubjectId:  g.SubjectId,
+			MaxStudent: g.MaxStudent,
+			Sessions:   groupSessions,
+		}
+	}
+
+	return http.StatusOK, res, nil
+}
+
+func GetSubjectGroupByIDService(app *config.AppData, groupID uint) (int, *models.SubjectGroupResponse, error) {
+	if groupID == 0 {
+		return http.StatusBadRequest, nil, errors.New("group_id is required")
+	}
+
+	var group models.SubjectGroup
+	if err := app.DB.First(&group, groupID).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return http.StatusNotFound, nil, errors.New("subject group not found")
+		}
+		return http.StatusInternalServerError, nil, err
+	}
+
+	var sessions []models.SubjectGroupSession
+	if err := app.DB.Preload("Lecturer").Where("subject_group_id = ?", group.ID).Find(&sessions).Error; err != nil {
+		return http.StatusInternalServerError, nil, err
+	}
+	if sessions == nil {
+		sessions = []models.SubjectGroupSession{}
+	}
+	sortSessions(sessions)
+
+	return http.StatusOK, &models.SubjectGroupResponse{
+		ID:         group.ID,
+		GroupNo:    group.GroupNo,
+		SubjectId:  group.SubjectId,
+		MaxStudent: group.MaxStudent,
+		Sessions:   sessions,
+	}, nil
+}
+
+// ==================== ADD ====================
+
+func AddSubjectGroupService(app *config.AppData, req models.AddSubjectGroupRequest) (int, uint, error) {
+	if req.SubjectId == 0 {
+		return http.StatusBadRequest, 0, errors.New("subject_id is required")
+	}
+	if req.MaxStudent <= 0 {
+		return http.StatusBadRequest, 0, errors.New("max_student must be greater than 0")
+	}
+	if err := validateSessions(req.Sessions); err != nil {
+		return http.StatusBadRequest, 0, err
+	}
+
+	status := http.StatusInternalServerError
+	var createdID uint
+
+	err := app.DB.Transaction(func(tx *gorm.DB) error {
+		var subjectCount int64
+		if err := tx.Model(&models.Subject{}).Where("id = ?", req.SubjectId).Count(&subjectCount).Error; err != nil {
+			return err
+		}
+		if subjectCount == 0 {
+			status = http.StatusNotFound
+			return errors.New("subject not found")
+		}
+
+		if st, err := verifyLecturers(tx, req.Sessions); err != nil {
+			status = st
+			return err
+		}
+
+		var existingNos []int16
+		if err := tx.Model(&models.SubjectGroup{}).
+			Where("subject_id = ?", req.SubjectId).
+			Pluck("group_no", &existingNos).Error; err != nil {
+			return err
+		}
+		if len(existingNos) >= maxGroupsPerSubject {
+			status = http.StatusBadRequest
+			return errors.New("a subject can have at most 3 groups")
+		}
+
+		used := make(map[int16]bool, len(existingNos))
+		for _, n := range existingNos {
+			used[n] = true
+		}
+		var nextNo int16
+		for n := int16(1); n <= maxGroupsPerSubject; n++ {
+			if !used[n] {
+				nextNo = n
+				break
+			}
+		}
+
+		group := models.SubjectGroup{
+			GroupNo:    nextNo,
+			SubjectId:  req.SubjectId,
+			MaxStudent: req.MaxStudent,
+		}
+		if err := tx.Create(&group).Error; err != nil {
+			return err
+		}
+
+		if len(req.Sessions) > 0 {
+			rows := make([]models.SubjectGroupSession, len(req.Sessions))
+			for i, s := range req.Sessions {
+				rows[i] = models.SubjectGroupSession{
+					SubjectGroupId: group.ID,
+					Day:            s.Day,
+					From:           s.From,
+					To:             s.To,
+					LectureType:    s.LectureType,
+					LecturerId:     s.LecturerId,
+				}
+			}
+			if err := tx.Create(&rows).Error; err != nil {
+				return err
+			}
+		}
+
+		createdID = group.ID
+		return nil
+	})
+	if err != nil {
+		return status, 0, err
+	}
+
+	return http.StatusCreated, createdID, nil
+}
+
+// ==================== EDIT ====================
+
+func EditSubjectGroupService(app *config.AppData, groupID uint, req models.EditSubjectGroupRequest) (int, error) {
+	if groupID == 0 {
+		return http.StatusBadRequest, errors.New("group_id is required")
+	}
+	if req.MaxStudent == nil && req.Sessions == nil {
+		return http.StatusBadRequest, errors.New("at least one field must be provided")
+	}
+	if req.MaxStudent != nil && *req.MaxStudent <= 0 {
+		return http.StatusBadRequest, errors.New("max_student must be greater than 0")
+	}
+	if req.Sessions != nil {
+		if err := validateSessions(req.Sessions); err != nil {
+			return http.StatusBadRequest, err
+		}
+	}
+
+	status := http.StatusInternalServerError
+
+	err := app.DB.Transaction(func(tx *gorm.DB) error {
+		var group models.SubjectGroup
+		if err := tx.First(&group, groupID).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				status = http.StatusNotFound
+				return errors.New("subject group not found")
+			}
+			return err
+		}
+
+		if req.MaxStudent != nil {
+			if err := tx.Model(&models.SubjectGroup{}).
+				Where("id = ?", group.ID).
+				Update("max_student", *req.MaxStudent).Error; err != nil {
+				return err
+			}
+		}
+
+		if req.Sessions != nil {
+			if st, err := verifyLecturers(tx, req.Sessions); err != nil {
+				status = st
+				return err
+			}
+
+			if err := tx.Where("subject_group_id = ?", group.ID).
+				Delete(&models.SubjectGroupSession{}).Error; err != nil {
+				return err
+			}
+
+			if len(req.Sessions) > 0 {
+				rows := make([]models.SubjectGroupSession, len(req.Sessions))
+				for i, s := range req.Sessions {
+					rows[i] = models.SubjectGroupSession{
+						SubjectGroupId: group.ID,
+						Day:            s.Day,
+						From:           s.From,
+						To:             s.To,
+						LectureType:    s.LectureType,
+						LecturerId:     s.LecturerId,
+					}
+				}
+				if err := tx.Create(&rows).Error; err != nil {
+					return err
+				}
+			}
+		}
+
+		return nil
+	})
+	if err != nil {
+		return status, err
+	}
+
+	return http.StatusOK, nil
+}
+
+// ==================== DELETE ====================
+
+func DeleteSubjectGroupService(app *config.AppData, groupID uint) (int, error) {
+	if groupID == 0 {
+		return http.StatusBadRequest, errors.New("group_id is required")
+	}
+
+	status := http.StatusInternalServerError
+
+	err := app.DB.Transaction(func(tx *gorm.DB) error {
+		var group models.SubjectGroup
+		if err := tx.First(&group, groupID).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				status = http.StatusNotFound
+				return errors.New("subject group not found")
+			}
+			return err
+		}
+
+		if err := tx.Where("subject_group_id = ?", group.ID).
+			Delete(&models.SubjectGroupSession{}).Error; err != nil {
+			return err
+		}
+
+		if err := tx.Delete(&group).Error; err != nil {
+			return err
+		}
+
+		return nil
+	})
+	if err != nil {
+		return status, err
+	}
+
+	return http.StatusOK, nil
+}
+
+// ==================== Helpers ====================
+
+func validateSessions(sessions []models.SessionInput) error {
+	for _, s := range sessions {
+		if s.LecturerId == 0 {
+			return errors.New("lecturer_id is required for each session")
+		}
+		if s.Day < 1 || s.Day > 7 {
+			return errors.New("day must be between 1 and 7")
+		}
+		if len(s.From) != 5 || len(s.To) != 5 {
+			return errors.New("from and to must be in HH:MM format")
+		}
+		from, err := time.Parse("15:04", s.From)
+		if err != nil {
+			return errors.New("invalid from time format, expected HH:MM")
+		}
+		to, err := time.Parse("15:04", s.To)
+		if err != nil {
+			return errors.New("invalid to time format, expected HH:MM")
+		}
+		if !from.Before(to) {
+			return errors.New("from time must be earlier than to time")
+		}
+		// Match your LectureType enum constant names if they differ.
+		if s.LectureType != models.Lecture && s.LectureType != models.Seminar {
+			return errors.New("invalid lecture_type; expected lecture or seminar")
+		}
+	}
+	return nil
+}
+
+func verifyLecturers(tx *gorm.DB, sessions []models.SessionInput) (int, error) {
+	if len(sessions) == 0 {
+		return http.StatusOK, nil
+	}
+	seen := make(map[uint]bool, len(sessions))
+	ids := make([]uint, 0, len(sessions))
+	for _, s := range sessions {
+		if !seen[s.LecturerId] {
+			seen[s.LecturerId] = true
+			ids = append(ids, s.LecturerId)
+		}
+	}
+	var count int64
+	if err := tx.Model(&models.Lecturer{}).Where("id IN ?", ids).Count(&count).Error; err != nil {
+		return http.StatusInternalServerError, err
+	}
+	if count != int64(len(ids)) {
+		return http.StatusNotFound, errors.New("one or more lecturers not found")
+	}
+	return http.StatusOK, nil
+}
+
+func sortSessions(sessions []models.SubjectGroupSession) {
+	sort.Slice(sessions, func(i, j int) bool {
+		if sessions[i].Day != sessions[j].Day {
+			return sessions[i].Day < sessions[j].Day
+		}
+		if sessions[i].From != sessions[j].From {
+			return sessions[i].From < sessions[j].From
+		}
+		return sessions[i].To < sessions[j].To
+	})
+}
+
+func loadSessionsByGroupIDs(db *gorm.DB, groupIDs []uint) (map[uint][]models.SubjectGroupSession, error) {
+	byGroup := make(map[uint][]models.SubjectGroupSession, len(groupIDs))
+	if len(groupIDs) == 0 {
+		return byGroup, nil
+	}
+
+	for _, id := range groupIDs {
+		byGroup[id] = []models.SubjectGroupSession{}
+	}
+
+	var sessions []models.SubjectGroupSession
+	if err := db.Preload("Lecturer").
+		Where("subject_group_id IN ?", groupIDs).
+		Find(&sessions).Error; err != nil {
+		return nil, err
+	}
+
+	for _, s := range sessions {
+		byGroup[s.SubjectGroupId] = append(byGroup[s.SubjectGroupId], s)
+	}
+	for id := range byGroup {
+		sortSessions(byGroup[id])
+	}
+
+	return byGroup, nil
 }

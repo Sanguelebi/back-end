@@ -38,6 +38,19 @@ definitions:
     - faculty_id
     - name
     type: object
+  models.AddSubjectGroupRequest:
+    properties:
+      max_student:
+        example: 20
+        type: integer
+      sessions:
+        items:
+          $ref: '#/definitions/models.SessionInput'
+        type: array
+      subject_id:
+        example: 1
+        type: integer
+    type: object
   models.AddSubjectPrerequisiteRequest:
     properties:
       bucket_id:
@@ -73,7 +86,7 @@ definitions:
         $ref: '#/definitions/models.Subject'
       subject_groups:
         items:
-          $ref: '#/definitions/models.SubjectGroup'
+          $ref: '#/definitions/models.SubjectGroupResponse'
         type: array
     type: object
   models.Course:
@@ -121,6 +134,16 @@ definitions:
       name:
         example: კომპიუტერული მეცნიერება და IT
         type: string
+    type: object
+  models.EditSubjectGroupRequest:
+    properties:
+      max_student:
+        example: 20
+        type: integer
+      sessions:
+        items:
+          $ref: '#/definitions/models.SessionInput'
+        type: array
     type: object
   models.EditSubjectPrerequisiteRequest:
     properties:
@@ -230,6 +253,15 @@ definitions:
         example: Course created successfully!
         type: string
     type: object
+  models.JsonAddSubjectGroupResponse:
+    properties:
+      id:
+        example: 1
+        type: integer
+      message:
+        example: Subject group successfully added!
+        type: string
+    type: object
   models.JsonAddUserResponse:
     properties:
       id:
@@ -317,6 +349,24 @@ definitions:
       priorities:
         items:
           $ref: '#/definitions/models.StudentPriorityList'
+        type: array
+    type: object
+  models.JsonGetSubjectGroupResponse:
+    properties:
+      message:
+        example: Subject group fetched successfully!
+        type: string
+      subject_group:
+        $ref: '#/definitions/models.SubjectGroupResponse'
+    type: object
+  models.JsonGetSubjectGroupsResponse:
+    properties:
+      message:
+        example: Subject groups fetched successfully!
+        type: string
+      subject_groups:
+        items:
+          $ref: '#/definitions/models.SubjectGroupResponse'
         type: array
     type: object
   models.JsonGetSubjectStudentOverviewResponse:
@@ -517,6 +567,24 @@ definitions:
     - from
     - to
     type: object
+  models.SessionInput:
+    properties:
+      day:
+        example: 1
+        type: integer
+      from:
+        example: "10:00"
+        type: string
+      lecture_type:
+        example: lecture
+        type: string
+      lecturer_id:
+        example: 1
+        type: integer
+      to:
+        example: "12:00"
+        type: string
+    type: object
   models.StudentPriorityList:
     properties:
       confirm:
@@ -590,20 +658,9 @@ definitions:
     type: object
   models.SubjectGroup:
     properties:
-      day:
-        type: integer
-      from:
-        type: string
       group_no:
         type: integer
       id:
-        type: integer
-      lecture_type:
-        example: lecture
-        type: string
-      lecturer:
-        $ref: '#/definitions/models.Lecturer'
-      lecturer_id:
         type: integer
       max_student:
         type: integer
@@ -611,8 +668,6 @@ definitions:
         $ref: '#/definitions/models.Subject'
       subject_id:
         type: integer
-      to:
-        type: string
     type: object
   models.SubjectGroupOverview:
     properties:
@@ -628,6 +683,45 @@ definitions:
         items:
           type: integer
         type: array
+    type: object
+  models.SubjectGroupResponse:
+    properties:
+      group_no:
+        type: integer
+      id:
+        type: integer
+      max_student:
+        type: integer
+      sessions:
+        items:
+          $ref: '#/definitions/models.SubjectGroupSession'
+        type: array
+      subject:
+        $ref: '#/definitions/models.Subject'
+      subject_id:
+        type: integer
+    type: object
+  models.SubjectGroupSession:
+    properties:
+      day:
+        type: integer
+      from:
+        type: string
+      id:
+        type: integer
+      lecture_type:
+        example: lecture
+        type: string
+      lecturer:
+        $ref: '#/definitions/models.Lecturer'
+      lecturer_id:
+        type: integer
+      subject_group:
+        $ref: '#/definitions/models.SubjectGroup'
+      subject_group_id:
+        type: integer
+      to:
+        type: string
     type: object
   models.SubjectPrerequisite:
     properties:
@@ -1944,6 +2038,223 @@ paths:
       summary: Get student subject allowance
       tags:
       - student
+  /subject-groups:
+    get:
+      description: Returns all subject groups with their sorted weekly sessions and
+        lecturer details. Optionally filter by subject_id. Non-student roles only.
+      parameters:
+      - description: Filter by subject ID
+        in: query
+        name: subject_id
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.JsonGetSubjectGroupsResponse'
+        "400":
+          description: Invalid subject_id.
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get subject groups
+      tags:
+      - subjects
+    post:
+      consumes:
+      - application/json
+      description: Creates a new subject group along with any number of weekly sessions
+        in one transaction. A subject can have at most 3 groups (group_no 1-3). Non-student
+        roles only.
+      parameters:
+      - description: Subject group and sessions payload
+        in: body
+        name: subjectGroup
+        required: true
+        schema:
+          $ref: '#/definitions/models.AddSubjectGroupRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/models.JsonAddSubjectGroupResponse'
+        "400":
+          description: Invalid payload, invalid session fields, or subject already
+            has 3 groups.
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "404":
+          description: Subject or lecturer not found.
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Add a subject group
+      tags:
+      - subjects
+  /subject-groups/{id}:
+    delete:
+      description: Deletes a subject group and all of its sessions in one transaction.
+        Non-student roles only.
+      parameters:
+      - description: Subject group ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Subject group successfully deleted.
+          schema:
+            $ref: '#/definitions/models.JsonSuccesfulResponse'
+        "400":
+          description: Invalid group id.
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "404":
+          description: subject group not found
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Delete a subject group
+      tags:
+      - subjects
+    get:
+      description: Returns a single subject group by its primary key ID, including
+        its sorted sessions and lecturer details. Non-student roles only.
+      parameters:
+      - description: Subject group ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.JsonGetSubjectGroupResponse'
+        "400":
+          description: Invalid group id.
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "404":
+          description: subject group not found
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get a subject group by ID
+      tags:
+      - subjects
+    patch:
+      consumes:
+      - application/json
+      description: Updates a subject group's max_student and/or replaces all of its
+        sessions atomically. Omit sessions to leave them untouched; pass an array
+        (including []) to replace them. Non-student roles only.
+      parameters:
+      - description: Subject group ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Fields to update (provide max_student, sessions, or both)
+        in: body
+        name: subjectGroup
+        required: true
+        schema:
+          $ref: '#/definitions/models.EditSubjectGroupRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Subject group successfully edited!
+          schema:
+            $ref: '#/definitions/models.JsonSuccesfulResponse'
+        "400":
+          description: Invalid group id, invalid payload, no fields provided, or invalid
+            session fields.
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "404":
+          description: Subject group or lecturer not found.
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Edit a subject group
+      tags:
+      - subjects
   /subjects:
     delete:
       description: Deletes a subject by query ID. Non-student roles only.
