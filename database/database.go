@@ -33,22 +33,23 @@ func ConnectDB(cfg *config.DBConfig) (*gorm.DB, error) {
 
 	db.AutoMigrate(
 		&models.Faculty{},
+		&models.Course{},
 		&models.Users{},
+		&models.CoordinatorCourse{},
 		&models.Subject{},
-		&models.EnrollmentTable{},
-		&models.ChoosableSubjects{},
 		&models.SubjectPrerequisite{},
+		&models.ChoosableSubjects{},
 		&models.Lecturer{},
 		&models.SubjectGroup{},
+		&models.SubjectGroupSession{},
 		&models.StudentPriorityList{},
+		&models.EnrollmentTable{},
 		&models.LecturerRating{},
-		&models.SubjectDifficulty{},
 		&models.SubjectRecommendation{},
+		&models.SubjectDifficulty{},
 		&models.ActiveRegistration{},
 		&models.InactiveRegistration{},
 		&models.StudentSubjectAllowance{},
-		&models.CoordinatorCourse{},
-		&models.Course{},
 	)
 
 	sqlDB.SetMaxIdleConns(10)

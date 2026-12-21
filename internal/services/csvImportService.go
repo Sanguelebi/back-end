@@ -9,6 +9,7 @@ import (
 	"mime/multipart"
 	"strconv"
 	"strings"
+	"time"
 
 	"course-selection-platform/internal/models"
 
@@ -424,51 +425,225 @@ func ImportCSVTemplateService(
 			}
 
 		case "subject_groups":
+			type groupKey struct {
+				subjectID uint
+				groupNo   int16
+			}
+			type sessionRow struct {
+				line        string
+				day         int8
+				from        string
+				to          string
+				lectureType models.LectureType
+				lecturerID  uint
+			}
+			type stagedGroup struct {
+				subjectID   uint
+				subjectName string
+				groupNo     int16
+				maxStudent  int8
+				firstLine   string
+				sessions    []sessionRow
+			}
+
+			groups := make(map[groupKey]*stagedGroup)
+			order := make([]groupKey, 0)
+			bySubject := make(map[uint][]groupKey)
+
+			// 1. Parse rows and group them by (subject_id, group_no)
 			for _, r := range parsed.Rows {
 				line := r["_line"]
 				subj, err := findSubjectByUUIDOrName(tx, r["subject_uuid"], r["subject_name"])
 				if err != nil {
 					return fmt.Errorf("line %s: %w", line, err)
 				}
-				groupNo, err := strconv.Atoi(r["group_no"])
-				if err != nil {
-					return fmt.Errorf("line %s: invalid group_no %q", line, r["group_no"])
+				groupNo, err := strconv.Atoi(strings.TrimSpace(r["group_no"]))
+				if err != nil || groupNo < 1 || groupNo > 3 {
+					return fmt.Errorf("line %s: invalid group_no %q (must be 1..3)", line, r["group_no"])
 				}
-				dayVal, err := strconv.ParseInt(r["day"], 10, 8)
-				if err != nil {
-					return fmt.Errorf("line %s: invalid day %q", line, r["day"])
+				dayVal, err := strconv.Atoi(strings.TrimSpace(r["day"]))
+				if err != nil || dayVal < 1 || dayVal > 7 {
+					return fmt.Errorf("line %s: invalid day %q (must be 1..7)", line, r["day"])
 				}
-				maxStud, err := strconv.Atoi(r["max_student"])
-				if err != nil {
-					return fmt.Errorf("line %s: invalid max_student %q", line, r["max_student"])
+				maxStud, err := strconv.Atoi(strings.TrimSpace(r["max_student"]))
+				if err != nil || maxStud < 1 || maxStud > 127 {
+					return fmt.Errorf("line %s: invalid max_student %q (must be 1..127)", line, r["max_student"])
+				}
+				fromVal := strings.TrimSpace(r["from"])
+				toVal := strings.TrimSpace(r["to"])
+				fromTime, err := time.Parse("15:04", fromVal)
+				if err != nil || len(fromVal) != 5 {
+					return fmt.Errorf("line %s: invalid from time %q (expected HH:MM)", line, r["from"])
+				}
+				toTime, err := time.Parse("15:04", toVal)
+				if err != nil || len(toVal) != 5 {
+					return fmt.Errorf("line %s: invalid to time %q (expected HH:MM)", line, r["to"])
+				}
+				if !fromTime.Before(toTime) {
+					return fmt.Errorf("line %s: from (%s) must be earlier than to (%s)", line, fromVal, toVal)
 				}
 				lecType, err := parseLectureType(r["lecture_type"])
 				if err != nil {
 					return fmt.Errorf("line %s: %w", line, err)
 				}
 
+				lecFirst := strings.TrimSpace(r["lecturer_first_name"])
+				lecLast := strings.TrimSpace(r["lecturer_last_name"])
+				if lecFirst == "" || lecLast == "" {
+					return fmt.Errorf("line %s: lecturer_first_name and lecturer_last_name are required", line)
+				}
 				var lec models.Lecturer
-				if err := tx.Where("first_name = ? AND last_name = ?", r["lecturer_first_name"], r["lecturer_last_name"]).First(&lec).Error; err != nil {
-					return fmt.Errorf("line %s: lecturer %s %s not found: %w", line, r["lecturer_first_name"], r["lecturer_last_name"], err)
+				if err := tx.Where("first_name = ? AND last_name = ?", lecFirst, lecLast).First(&lec).Error; err != nil {
+					return fmt.Errorf("line %s: lecturer %s %s not found: %w", line, lecFirst, lecLast, err)
 				}
 
-				grp := models.SubjectGroup{
-					GroupNo:     int16(groupNo),
-					SubjectId:   subj.ID,
-					Day:         int8(dayVal),
-					From:        r["from"],
-					To:          r["to"],
-					MaxStudent:  int8(maxStud),
-					LectureType: lecType,
-					LecturerId:  lec.ID,
+				key := groupKey{subjectID: subj.ID, groupNo: int16(groupNo)}
+				sg, ok := groups[key]
+				if !ok {
+					sg = &stagedGroup{
+						subjectID:   subj.ID,
+						subjectName: subj.Name,
+						groupNo:     int16(groupNo),
+						maxStudent:  int8(maxStud),
+						firstLine:   line,
+					}
+					groups[key] = sg
+					order = append(order, key)
+					bySubject[subj.ID] = append(bySubject[subj.ID], key)
+				} else if sg.maxStudent != int8(maxStud) {
+					return fmt.Errorf("line %s: inconsistent max_student %d for subject %q group %d (expected %d)", line, maxStud, subj.Name, groupNo, sg.maxStudent)
 				}
-				if err := tx.FirstOrCreate(&grp, models.SubjectGroup{
-					SubjectId: grp.SubjectId,
-					GroupNo:   grp.GroupNo,
-				}).Error; err != nil {
-					return fmt.Errorf("line %s: %w", line, err)
+
+				sg.sessions = append(sg.sessions, sessionRow{
+					line:        line,
+					day:         int8(dayVal),
+					from:        fromVal,
+					to:          toVal,
+					lectureType: lecType,
+					lecturerID:  lec.ID,
+				})
+			}
+
+			// 2. Validate 3 sessions per group (any lecture/seminar mix) and no intra-group overlaps
+			for _, key := range order {
+				sg := groups[key]
+				if len(sg.sessions) != 3 {
+					return fmt.Errorf("subject %q group %d (line %s): expected 3 sessions, got %d", sg.subjectName, sg.groupNo, sg.firstLine, len(sg.sessions))
 				}
-				importedCount++
+				for i := 0; i < len(sg.sessions); i++ {
+					a := sg.sessions[i]
+					for j := i + 1; j < len(sg.sessions); j++ {
+						b := sg.sessions[j]
+						if a.day == b.day && a.from < b.to && a.to > b.from {
+							return fmt.Errorf("lines %s and %s: overlapping sessions in subject %q group %d", a.line, b.line, sg.subjectName, sg.groupNo)
+						}
+					}
+				}
+			}
+
+			// 3. Validate max 3 groups per subject and no cross-group overlaps (CSV & untouched DB rows)
+			for subjectID, keys := range bySubject {
+				incomingNos := make(map[int16]bool, len(keys))
+				for i := 0; i < len(keys); i++ {
+					gA := groups[keys[i]]
+					incomingNos[gA.groupNo] = true
+					for j := i + 1; j < len(keys); j++ {
+						gB := groups[keys[j]]
+						for _, a := range gA.sessions {
+							for _, b := range gB.sessions {
+								if a.day == b.day && a.from < b.to && a.to > b.from {
+									return fmt.Errorf("lines %s and %s: subject %q group %d overlaps with group %d", a.line, b.line, gA.subjectName, gA.groupNo, gB.groupNo)
+								}
+							}
+						}
+					}
+				}
+
+				var existingGroups []models.SubjectGroup
+				if err := tx.Where("subject_id = ?", subjectID).Find(&existingGroups).Error; err != nil {
+					return err
+				}
+				var untouchedIDs []uint
+				for _, eg := range existingGroups {
+					if !incomingNos[eg.GroupNo] {
+						untouchedIDs = append(untouchedIDs, eg.ID)
+					}
+				}
+				if len(untouchedIDs)+len(keys) > 3 {
+					return fmt.Errorf("subject %q: cannot have more than 3 groups", groups[keys[0]].subjectName)
+				}
+				if len(untouchedIDs) > 0 {
+					var untouchedSessions []models.SubjectGroupSession
+					if err := tx.Where("subject_group_id IN ?", untouchedIDs).Find(&untouchedSessions).Error; err != nil {
+						return err
+					}
+					for _, key := range keys {
+						sg := groups[key]
+						for _, a := range sg.sessions {
+							for _, b := range untouchedSessions {
+								if a.day == b.Day && a.from < b.To && a.to > b.From {
+									return fmt.Errorf("line %s: subject %q group %d overlaps with existing group session", a.line, sg.subjectName, sg.groupNo)
+								}
+							}
+						}
+					}
+				}
+			}
+
+			// 4. Upsert SubjectGroup headers and replace their 3 SubjectGroupSession rows
+			for _, key := range order {
+				sg := groups[key]
+
+				var grp models.SubjectGroup
+				err := tx.Where("subject_id = ? AND group_no = ?", sg.subjectID, sg.groupNo).First(&grp).Error
+				if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+					return fmt.Errorf("line %s: %w", sg.firstLine, err)
+				}
+
+				if errors.Is(err, gorm.ErrRecordNotFound) {
+					grp = models.SubjectGroup{
+						GroupNo:    sg.groupNo,
+						SubjectId:  sg.subjectID,
+						MaxStudent: sg.maxStudent,
+					}
+					if err := tx.Create(&grp).Error; err != nil {
+						return fmt.Errorf("line %s: %w", sg.firstLine, err)
+					}
+				} else {
+					if grp.MaxStudent != sg.maxStudent {
+						var activeCount int64
+						if err := tx.Model(&models.EnrollmentTable{}).
+							Where("subject_group_id = ? AND status = ?", grp.ID, models.StatusActive).
+							Count(&activeCount).Error; err != nil {
+							return fmt.Errorf("line %s: %w", sg.firstLine, err)
+						}
+						if int64(sg.maxStudent) < activeCount {
+							return fmt.Errorf("line %s: max_student (%d) below active enrollments (%d)", sg.firstLine, sg.maxStudent, activeCount)
+						}
+						if err := tx.Model(&models.SubjectGroup{}).Where("id = ?", grp.ID).Update("max_student", sg.maxStudent).Error; err != nil {
+							return fmt.Errorf("line %s: %w", sg.firstLine, err)
+						}
+					}
+					if err := tx.Where("subject_group_id = ?", grp.ID).Delete(&models.SubjectGroupSession{}).Error; err != nil {
+						return fmt.Errorf("line %s: %w", sg.firstLine, err)
+					}
+				}
+
+				sessions := make([]models.SubjectGroupSession, len(sg.sessions))
+				for i, s := range sg.sessions {
+					sessions[i] = models.SubjectGroupSession{
+						SubjectGroupId: grp.ID,
+						Day:            s.day,
+						From:           s.from,
+						To:             s.to,
+						LectureType:    s.lectureType,
+						LecturerId:     s.lecturerID,
+					}
+				}
+				if err := tx.Create(&sessions).Error; err != nil {
+					return fmt.Errorf("line %s: %w", sg.firstLine, err)
+				}
+				importedCount += len(sessions)
 			}
 
 		case "subject_prerequisites":

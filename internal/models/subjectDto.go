@@ -7,8 +7,8 @@ type PriorityRequest struct {
 }
 
 type ChoosableSubjectResponse struct {
-	SubjectData   Subject        `json:"subject_data"`
-	SubjectGroups []SubjectGroup `json:"subject_groups"`
+	SubjectData   Subject                `json:"subject_data"`
+	SubjectGroups []SubjectGroupResponse `json:"subject_groups"`
 }
 
 type SubjectGroupOverview struct {
@@ -72,4 +72,44 @@ type EditSubjectPrerequisiteRequest struct {
 type DeleteSubjectPrerequisiteRequest struct {
 	SubjectID      uint `json:"subject_id"`
 	PrerequisiteID uint `json:"prerequisite_id"`
+}
+
+type SubjectGroupResponse struct {
+	ID         uint                  `json:"id"`
+	GroupNo    int16                 `json:"group_no"`
+	SubjectId  uint                  `json:"subject_id"`
+	Subject    *Subject              `json:"subject,omitempty"`
+	MaxStudent int8                  `json:"max_student"`
+	Sessions   []SubjectGroupSession `json:"sessions"`
+}
+
+type StudentPriorityResponse struct {
+	ID             uint                 `json:"id" example:"1"`
+	Priority       int16                `json:"priority" example:"1"`
+	SlotID         uint                 `json:"slot_id" example:"1"`
+	SubjectGroupId uint                 `json:"subject_group_id" example:"2"`
+	SubjectGroup   SubjectGroupResponse `json:"subject_group"`
+	StudentId      uint                 `json:"student_id" example:"2"`
+	StudentInfo    *StudentSummary      `json:"student,omitempty"`
+	Confirm        bool                 `json:"confirm" example:"false"`
+	SubjectType    SubjectType          `json:"subject_type" swaggertype:"string" example:"professional"`
+}
+
+type SessionInput struct {
+	Day         int8        `example:"1" json:"day"`
+	From        string      `example:"10:00" json:"from"`
+	To          string      `example:"12:00" json:"to"`
+	LectureType LectureType `swaggertype:"string" example:"lecture" json:"lecture_type"`
+	LecturerId  uint        `example:"1" json:"lecturer_id"`
+}
+
+type AddSubjectGroupRequest struct {
+	SubjectId  uint           `example:"1" json:"subject_id"`
+	MaxStudent int8           `example:"20" json:"max_student"`
+	Sessions   []SessionInput `json:"sessions"`
+}
+
+type EditSubjectGroupRequest struct {
+	MaxStudent *int8          `example:"20" json:"max_student"`
+	Sessions   []SessionInput `json:"sessions"`
 }

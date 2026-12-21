@@ -244,3 +244,118 @@ func DeletePrerequisiteHandler(app *config.AppData) gin.HandlerFunc {
 		c.JSON(status, gin.H{"message": "Prerequisite succesfully deleted."})
 	}
 }
+
+// GET /subject-groups          -> all groups
+// GET /subject-groups?subject_id=1 -> groups for one subject
+func GetSubjectGroupsHandler(app *config.AppData) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		var subjectID uint
+		if raw := c.Query("subject_id"); raw != "" {
+			parsed, err := strconv.ParseUint(raw, 10, 64)
+			if err != nil || parsed == 0 {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid subject_id."})
+				return
+			}
+			subjectID = uint(parsed)
+		}
+
+		status, groups, err := services.GetSubjectGroupsService(app, subjectID)
+		if err != nil {
+			c.JSON(status, gin.H{"error": err.Error()})
+			return
+		}
+
+		c.JSON(status, models.JsonGetSubjectGroupsResponse{
+			Message:       "Subject groups fetched successfully!",
+			SubjectGroups: groups,
+		})
+	}
+}
+
+// GET /subject-groups/:id
+func GetSubjectGroupByIDHandler(app *config.AppData) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+		if err != nil || id == 0 {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid group id."})
+			return
+		}
+
+		status, group, err := services.GetSubjectGroupByIDService(app, uint(id))
+		if err != nil {
+			c.JSON(status, gin.H{"error": err.Error()})
+			return
+		}
+
+		c.JSON(status, models.JsonGetSubjectGroupResponse{
+			Message:      "Subject group fetched successfully!",
+			SubjectGroup: *group,
+		})
+	}
+}
+
+// POST /subject-groups
+func AddSubjectGroupHandler(app *config.AppData) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		var req models.AddSubjectGroupRequest
+		if err := c.ShouldBindJSON(&req); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid payload."})
+			return
+		}
+
+		status, createdID, err := services.AddSubjectGroupService(app, req)
+		if err != nil {
+			c.JSON(status, gin.H{"error": err.Error()})
+			return
+		}
+
+		c.JSON(status, gin.H{
+			"message": "Subject group successfully added!",
+			"id":      createdID,
+		})
+	}
+}
+
+// PATCH /subject-groups/:id (or PUT)
+func EditSubjectGroupHandler(app *config.AppData) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+		if err != nil || id == 0 {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid group id."})
+			return
+		}
+
+		var req models.EditSubjectGroupRequest
+		if err := c.ShouldBindJSON(&req); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid payload."})
+			return
+		}
+
+		status, err := services.EditSubjectGroupService(app, uint(id), req)
+		if err != nil {
+			c.JSON(status, gin.H{"error": err.Error()})
+			return
+		}
+
+		c.JSON(status, gin.H{"message": "Subject group successfully edited!"})
+	}
+}
+
+// DELETE /subject-groups/:id
+func DeleteSubjectGroupHandler(app *config.AppData) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+		if err != nil || id == 0 {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid group id."})
+			return
+		}
+
+		status, err := services.DeleteSubjectGroupService(app, uint(id))
+		if err != nil {
+			c.JSON(status, gin.H{"error": err.Error()})
+			return
+		}
+
+		c.JSON(status, gin.H{"message": "Subject group successfully deleted."})
+	}
+}

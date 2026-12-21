@@ -53,6 +53,7 @@ func SeedDatabase(db *gorm.DB) error {
 			&models.ChoosableSubjects{},
 			&models.Lecturer{},
 			&models.SubjectGroup{},
+			&models.SubjectGroupSession{},
 			&models.StudentPriorityList{},
 			&models.EnrollmentTable{},
 			&models.LecturerRating{},
@@ -638,10 +639,10 @@ func SeedDatabase(db *gorm.DB) error {
 			}
 		}
 
-		// ======== 7. Seed Subject Groups (Lecture + Seminar for every Subject) ========
+		// ======== 7. Seed Subject Groups & Sessions (2 Groups per Subject, Flexible Sessions) ========
 		// Note: Subject index `i` maps to:
-		//   subjectGroups[i*2]     -> GroupNo 1 (Lecture)
-		//   subjectGroups[i*2 + 1] -> GroupNo 2 (Seminar)
+		//   subjectGroups[i*2]     -> GroupNo 1 (MaxStudent 35)
+		//   subjectGroups[i*2 + 1] -> GroupNo 2 (MaxStudent 25)
 		var subjectGroups []models.SubjectGroup
 		timeSlots := []struct {
 			from string
@@ -653,6 +654,7 @@ func SeedDatabase(db *gorm.DB) error {
 			{"15:00", "17:00"},
 			{"17:00", "19:00"},
 		}
+		totalSessions := 0
 
 		for i, subj := range subjects {
 			courseIdx := i / 20
@@ -660,29 +662,21 @@ func SeedDatabase(db *gorm.DB) error {
 			lecturer2 := lecturers[courseIdx*2+1]
 			slot1 := timeSlots[i%len(timeSlots)]
 			slot2 := timeSlots[(i+1)%len(timeSlots)]
+			slot3 := timeSlots[(i+2)%len(timeSlots)]
 			day1 := int8((i % 5) + 1)
 			day2 := int8(((i + 2) % 5) + 1)
+			day3 := int8(((i + 3) % 5) + 1)
 
 			groups := []models.SubjectGroup{
 				{
-					GroupNo:     1,
-					SubjectId:   subj.ID,
-					Day:         day1,
-					From:        slot1.from,
-					To:          slot1.to,
-					MaxStudent:  35,
-					LectureType: models.Lecture,
-					LecturerId:  lecturer1.ID,
+					GroupNo:    1,
+					SubjectId:  subj.ID,
+					MaxStudent: 35,
 				},
 				{
-					GroupNo:     2,
-					SubjectId:   subj.ID,
-					Day:         day2,
-					From:        slot2.from,
-					To:          slot2.to,
-					MaxStudent:  25,
-					LectureType: models.Seminar,
-					LecturerId:  lecturer2.ID,
+					GroupNo:    2,
+					SubjectId:  subj.ID,
+					MaxStudent: 25,
 				},
 			}
 
@@ -695,6 +689,98 @@ func SeedDatabase(db *gorm.DB) error {
 				}
 				subjectGroups = append(subjectGroups, groups[j])
 			}
+
+			// Flexible asymmetric session schedules:
+			//   - Even i: Group 1 gets 3 sessions across 2 days (4 across 3 days when i%4==0);
+			//             Group 2 gets 1 session on day1 (overlapping Group 1's slot1).
+			//   - Odd i:  Group 1 gets 2 sessions across 2 days; Group 2 gets 2 sessions across 2 days.
+			var sessions []models.SubjectGroupSession
+			if i%2 == 0 {
+				sessions = append(sessions,
+					models.SubjectGroupSession{
+						SubjectGroupId: groups[0].ID,
+						Day:            day1,
+						From:           slot1.from,
+						To:             slot1.to,
+						LectureType:    models.Lecture,
+						LecturerId:     lecturer1.ID,
+					},
+					models.SubjectGroupSession{
+						SubjectGroupId: groups[0].ID,
+						Day:            day1,
+						From:           slot2.from,
+						To:             slot2.to,
+						LectureType:    models.Seminar,
+						LecturerId:     lecturer2.ID,
+					},
+					models.SubjectGroupSession{
+						SubjectGroupId: groups[0].ID,
+						Day:            day2,
+						From:           slot2.from,
+						To:             slot2.to,
+						LectureType:    models.Seminar,
+						LecturerId:     lecturer2.ID,
+					},
+					models.SubjectGroupSession{
+						SubjectGroupId: groups[1].ID,
+						Day:            day1,
+						From:           slot1.from,
+						To:             slot1.to,
+						LectureType:    models.Seminar,
+						LecturerId:     lecturer2.ID,
+					},
+				)
+				if i%4 == 0 {
+					sessions = append(sessions, models.SubjectGroupSession{
+						SubjectGroupId: groups[0].ID,
+						Day:            day3,
+						From:           slot3.from,
+						To:             slot3.to,
+						LectureType:    models.Lecture,
+						LecturerId:     lecturer1.ID,
+					})
+				}
+			} else {
+				sessions = append(sessions,
+					models.SubjectGroupSession{
+						SubjectGroupId: groups[0].ID,
+						Day:            day1,
+						From:           slot1.from,
+						To:             slot1.to,
+						LectureType:    models.Lecture,
+						LecturerId:     lecturer1.ID,
+					},
+					models.SubjectGroupSession{
+						SubjectGroupId: groups[0].ID,
+						Day:            day2,
+						From:           slot2.from,
+						To:             slot2.to,
+						LectureType:    models.Seminar,
+						LecturerId:     lecturer2.ID,
+					},
+					models.SubjectGroupSession{
+						SubjectGroupId: groups[1].ID,
+						Day:            day2,
+						From:           slot2.from,
+						To:             slot2.to,
+						LectureType:    models.Lecture,
+						LecturerId:     lecturer1.ID,
+					},
+					models.SubjectGroupSession{
+						SubjectGroupId: groups[1].ID,
+						Day:            day3,
+						From:           slot3.from,
+						To:             slot3.to,
+						LectureType:    models.Seminar,
+						LecturerId:     lecturer2.ID,
+					},
+				)
+			}
+
+			if err := tx.Create(&sessions).Error; err != nil {
+				return err
+			}
+			totalSessions += len(sessions)
 		}
 
 		// ======== 8. Seed Initial Student Priority List ========
@@ -861,7 +947,7 @@ func SeedDatabase(db *gorm.DB) error {
 			}
 		}
 
-		log.Println("[INFO] Database seeded successfully with 2 schools, 4 courses, 80 subjects, 2 coordinators, 3 managers, 9 students, and cross-faculty electives!")
+		log.Printf("[INFO] Database seeded successfully with 2 schools, 4 courses, 80 subjects, %d subject groups, %d sessions, 2 coordinators, 3 managers, 9 students, and cross-faculty electives!", len(subjectGroups), totalSessions)
 		return nil
 	})
 }

@@ -10,15 +10,56 @@ import (
 	"gorm.io/gorm"
 )
 
-func GetStudentPrioritiesService(db *gorm.DB, studentID uint) ([]models.StudentPriorityList, error) {
+func GetStudentPrioritiesService(db *gorm.DB, studentID uint) ([]models.StudentPriorityResponse, error) {
 	var priorities []models.StudentPriorityList
-
-	err := db.Preload("SubjectGroup").
+	if err := db.
+		Preload("SubjectGroup.Subject").
 		Where("student_id = ?", studentID).
 		Order("slot_id ASC, priority ASC").
-		Find(&priorities).Error
+		Find(&priorities).Error; err != nil {
+		return nil, fmt.Errorf("failed to fetch student priorities: %w", err)
+	}
+	if len(priorities) == 0 {
+		return []models.StudentPriorityResponse{}, nil
+	}
 
-	return priorities, err
+	groupIDs := make([]uint, 0, len(priorities))
+	seen := make(map[uint]bool, len(priorities))
+	for _, p := range priorities {
+		if !seen[p.SubjectGroupId] {
+			seen[p.SubjectGroupId] = true
+			groupIDs = append(groupIDs, p.SubjectGroupId)
+		}
+	}
+
+	sessionsByGroup, err := loadSessionsByGroupIDs(db, groupIDs)
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch priority group sessions: %w", err)
+	}
+
+	response := make([]models.StudentPriorityResponse, len(priorities))
+	for i, p := range priorities {
+		response[i] = models.StudentPriorityResponse{
+			ID:             p.ID,
+			Priority:       p.Priority,
+			SlotID:         p.SlotID,
+			SubjectGroupId: p.SubjectGroupId,
+			SubjectGroup: models.SubjectGroupResponse{
+				ID:         p.SubjectGroup.ID,
+				GroupNo:    p.SubjectGroup.GroupNo,
+				SubjectId:  p.SubjectGroup.SubjectId,
+				Subject:    p.SubjectGroup.Subject,
+				MaxStudent: p.SubjectGroup.MaxStudent,
+				Sessions:   sessionsByGroup[p.SubjectGroupId],
+			},
+			StudentId:   p.StudentId,
+			StudentInfo: p.StudentInfo,
+			Confirm:     p.Confirm,
+			SubjectType: p.SubjectType,
+		}
+	}
+
+	return response, nil
 }
 
 func AddStudentPriorityService(db *gorm.DB, studentID, groupID uint, slotID int, subjectType models.SubjectType) error {
@@ -458,24 +499,50 @@ func evaluatePrerequisites(db *gorm.DB, choosable []models.ChoosableSubjects, pa
 	return validChoosable, validIDs, nil
 }
 
-func buildSubjectResponseDTO(db *gorm.DB, choosable []models.ChoosableSubjects, subjectIDs []uint) ([]models.ChoosableSubjectResponse, error) {
-	var allGroups []models.SubjectGroup
-	if err := db.Where("subject_id IN ?", subjectIDs).Preload("Lecturer").Find(&allGroups).Error; err != nil {
+func buildSubjectResponseDTO(
+	db *gorm.DB,
+	validChoosableSubjects []models.ChoosableSubjects,
+	validSubjectIDs []uint,
+) ([]models.ChoosableSubjectResponse, error) {
+	var groups []models.SubjectGroup
+	if err := db.
+		Where("subject_id IN ?", validSubjectIDs).
+		Order("subject_id ASC, group_no ASC").
+		Find(&groups).Error; err != nil {
 		return nil, fmt.Errorf("failed to fetch subject groups: %w", err)
 	}
 
-	groupsBySubject := make(map[uint][]models.SubjectGroup)
-	for _, group := range allGroups {
-		groupsBySubject[group.SubjectId] = append(groupsBySubject[group.SubjectId], group)
+	groupIDs := make([]uint, len(groups))
+	for i, g := range groups {
+		groupIDs[i] = g.ID
 	}
 
-	var response []models.ChoosableSubjectResponse
-	for _, cs := range choosable {
-		groups := groupsBySubject[cs.SubjectID]
+	sessionsByGroup, err := loadSessionsByGroupIDs(db, groupIDs)
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch subject group sessions: %w", err)
+	}
+
+	groupsBySubject := make(map[uint][]models.SubjectGroupResponse, len(validSubjectIDs))
+	for _, g := range groups {
+		groupsBySubject[g.SubjectId] = append(groupsBySubject[g.SubjectId], models.SubjectGroupResponse{
+			ID:         g.ID,
+			GroupNo:    g.GroupNo,
+			SubjectId:  g.SubjectId,
+			MaxStudent: g.MaxStudent,
+			Sessions:   sessionsByGroup[g.ID],
+		})
+	}
+
+	response := make([]models.ChoosableSubjectResponse, 0, len(validChoosableSubjects))
+	for _, cs := range validChoosableSubjects {
+		subjectGroups := groupsBySubject[cs.Subject.ID]
+		if subjectGroups == nil {
+			subjectGroups = []models.SubjectGroupResponse{}
+		}
 
 		response = append(response, models.ChoosableSubjectResponse{
 			SubjectData:   cs.Subject,
-			SubjectGroups: groups,
+			SubjectGroups: subjectGroups,
 		})
 	}
 

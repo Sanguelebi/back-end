@@ -373,17 +373,23 @@ func (l LectureType) MarshalJSON() ([]byte, error) {
 }
 
 type SubjectGroup struct {
-	ID          uint        `gorm:"primaryKey;autoIncrement" json:"id"`
-	GroupNo     int16       `gorm:"type:smallint;not null" json:"group_no"`
-	SubjectId   uint        `gorm:"type:integer;not null" json:"subject_id"`
-	Subject     *Subject    `gorm:"foreignKey:SubjectId;constraint:OnUpdate:CASCADE,OnDelete:CASCADE;" json:"subject,omitempty"`
-	Day         int8        `gorm:"type:smallint;not null" json:"day"`
-	From        string      `gorm:"type:varchar(5);not null" json:"from"`
-	To          string      `gorm:"type:varchar(5);not null" json:"to"`
-	MaxStudent  int8        `gorm:"type:smallint;not null" json:"max_student"`
-	LectureType LectureType `gorm:"type:smallint;not null" swaggertype:"string" example:"lecture" json:"lecture_type"`
-	LecturerId  uint        `gorm:"type:integer;not null" json:"lecturer_id"`
-	Lecturer    Lecturer    `gorm:"foreignKey:LecturerId;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT;" json:"lecturer"`
+	ID         uint     `gorm:"primaryKey;autoIncrement" json:"id"`
+	GroupNo    int16    `gorm:"type:smallint;not null" json:"group_no"`
+	SubjectId  uint     `gorm:"type:integer;not null" json:"subject_id"`
+	Subject    *Subject `gorm:"foreignKey:SubjectId;constraint:OnUpdate:CASCADE,OnDelete:CASCADE;" json:"subject,omitempty"`
+	MaxStudent int8     `gorm:"type:smallint;not null" json:"max_student"`
+}
+
+type SubjectGroupSession struct {
+	ID             uint          `gorm:"primaryKey;autoIncrement" json:"id"`
+	SubjectGroupId uint          `gorm:"type:integer;not null" json:"subject_group_id"`
+	SubjectGroup   *SubjectGroup `gorm:"foreignKey:SubjectGroupId;constraint:OnUpdate:CASCADE,OnDelete:CASCADE;" json:"subject_group,omitempty"`
+	Day            int8          `gorm:"type:smallint;not null" json:"day"`
+	From           string        `gorm:"type:varchar(5);not null" json:"from"`
+	To             string        `gorm:"type:varchar(5);not null" json:"to"`
+	LectureType    LectureType   `gorm:"type:smallint;not null" swaggertype:"string" example:"lecture" json:"lecture_type"`
+	LecturerId     uint          `gorm:"type:integer;not null" json:"lecturer_id"`
+	Lecturer       Lecturer      `gorm:"foreignKey:LecturerId;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT;" json:"lecturer"`
 }
 
 type StudentSummary struct {

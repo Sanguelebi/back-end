@@ -41,12 +41,10 @@ func main() {
 
 	// Run Database Seeder
 	if gin.Mode() == gin.DebugMode {
-		/*
-			log.Println("[INFO] Running in debug mode. Executing seeder...")
-			if err := database.SeedDatabase(appData.DB); err != nil {
-				log.Printf("Database seeding failed: %v", err)
-			}
-		*/
+		log.Println("[INFO] Running in debug mode. Executing seeder...")
+		if err := database.SeedDatabase(appData.DB); err != nil {
+			log.Printf("Database seeding failed: %v", err)
+		}
 	}
 
 	// Create a super-admin.

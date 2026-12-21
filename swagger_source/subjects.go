@@ -123,3 +123,80 @@ func _doc_EditPrerequisite() {}
 // @Failure 500 {object} models.JsonErrorResponse
 // @Router /prerequisite [delete]
 func _doc_DeletePrerequisite() {}
+
+// @Summary Get subject groups
+// @Description Returns all subject groups with their sorted weekly sessions and lecturer details. Optionally filter by subject_id. Non-student roles only.
+// @Tags subjects
+// @Produce json
+// @Security BearerAuth
+// @Param subject_id query int false "Filter by subject ID"
+// @Success 200 {object} models.JsonGetSubjectGroupsResponse
+// @Failure 400 {object} models.JsonErrorResponse "Invalid subject_id."
+// @Failure 401 {object} models.JsonErrorResponse
+// @Failure 403 {object} models.JsonErrorResponse
+// @Failure 500 {object} models.JsonErrorResponse
+// @Router /subject-groups [get]
+func _doc_GetSubjectGroups() {}
+
+// @Summary Get a subject group by ID
+// @Description Returns a single subject group by its primary key ID, including its sorted sessions and lecturer details. Non-student roles only.
+// @Tags subjects
+// @Produce json
+// @Security BearerAuth
+// @Param id path int true "Subject group ID"
+// @Success 200 {object} models.JsonGetSubjectGroupResponse
+// @Failure 400 {object} models.JsonErrorResponse "Invalid group id."
+// @Failure 401 {object} models.JsonErrorResponse
+// @Failure 403 {object} models.JsonErrorResponse
+// @Failure 404 {object} models.JsonErrorResponse "subject group not found"
+// @Failure 500 {object} models.JsonErrorResponse
+// @Router /subject-groups/{id} [get]
+func _doc_GetSubjectGroupByID() {}
+
+// @Summary Add a subject group
+// @Description Creates a new subject group along with any number of weekly sessions in one transaction. A subject can have at most 3 groups (group_no 1-3). Non-student roles only.
+// @Tags subjects
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param subjectGroup body models.AddSubjectGroupRequest true "Subject group and sessions payload"
+// @Success 201 {object} models.JsonAddSubjectGroupResponse
+// @Failure 400 {object} models.JsonErrorResponse "Invalid payload, invalid session fields, or subject already has 3 groups."
+// @Failure 401 {object} models.JsonErrorResponse
+// @Failure 403 {object} models.JsonErrorResponse
+// @Failure 404 {object} models.JsonErrorResponse "Subject or lecturer not found."
+// @Failure 500 {object} models.JsonErrorResponse
+// @Router /subject-groups [post]
+func _doc_AddSubjectGroup() {}
+
+// @Summary Edit a subject group
+// @Description Updates a subject group's max_student and/or replaces all of its sessions atomically. Omit sessions to leave them untouched; pass an array (including []) to replace them. Non-student roles only.
+// @Tags subjects
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param id path int true "Subject group ID"
+// @Param subjectGroup body models.EditSubjectGroupRequest true "Fields to update (provide max_student, sessions, or both)"
+// @Success 200 {object} models.JsonSuccesfulResponse "Subject group successfully edited!"
+// @Failure 400 {object} models.JsonErrorResponse "Invalid group id, invalid payload, no fields provided, or invalid session fields."
+// @Failure 401 {object} models.JsonErrorResponse
+// @Failure 403 {object} models.JsonErrorResponse
+// @Failure 404 {object} models.JsonErrorResponse "Subject group or lecturer not found."
+// @Failure 500 {object} models.JsonErrorResponse
+// @Router /subject-groups/{id} [patch]
+func _doc_EditSubjectGroup() {}
+
+// @Summary Delete a subject group
+// @Description Deletes a subject group and all of its sessions in one transaction. Non-student roles only.
+// @Tags subjects
+// @Produce json
+// @Security BearerAuth
+// @Param id path int true "Subject group ID"
+// @Success 200 {object} models.JsonSuccesfulResponse "Subject group successfully deleted."
+// @Failure 400 {object} models.JsonErrorResponse "Invalid group id."
+// @Failure 401 {object} models.JsonErrorResponse
+// @Failure 403 {object} models.JsonErrorResponse
+// @Failure 404 {object} models.JsonErrorResponse "subject group not found"
+// @Failure 500 {object} models.JsonErrorResponse
+// @Router /subject-groups/{id} [delete]
+func _doc_DeleteSubjectGroup() {}
