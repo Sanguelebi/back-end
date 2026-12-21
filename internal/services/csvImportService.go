@@ -524,12 +524,9 @@ func ImportCSVTemplateService(
 				})
 			}
 
-			// 2. Validate 3 sessions per group (any lecture/seminar mix) and no intra-group overlaps
+			// 2. Validate no intra-group overlaps (any number of sessions >= 1 allowed)
 			for _, key := range order {
 				sg := groups[key]
-				if len(sg.sessions) != 3 {
-					return fmt.Errorf("subject %q group %d (line %s): expected 3 sessions, got %d", sg.subjectName, sg.groupNo, sg.firstLine, len(sg.sessions))
-				}
 				for i := 0; i < len(sg.sessions); i++ {
 					a := sg.sessions[i]
 					for j := i + 1; j < len(sg.sessions); j++ {
@@ -541,56 +538,29 @@ func ImportCSVTemplateService(
 				}
 			}
 
-			// 3. Validate max 3 groups per subject and no cross-group overlaps (CSV & untouched DB rows)
+			// 3. Validate max 3 groups per subject (cross-group overlaps allowed)
 			for subjectID, keys := range bySubject {
 				incomingNos := make(map[int16]bool, len(keys))
-				for i := 0; i < len(keys); i++ {
-					gA := groups[keys[i]]
-					incomingNos[gA.groupNo] = true
-					for j := i + 1; j < len(keys); j++ {
-						gB := groups[keys[j]]
-						for _, a := range gA.sessions {
-							for _, b := range gB.sessions {
-								if a.day == b.day && a.from < b.to && a.to > b.from {
-									return fmt.Errorf("lines %s and %s: subject %q group %d overlaps with group %d", a.line, b.line, gA.subjectName, gA.groupNo, gB.groupNo)
-								}
-							}
-						}
-					}
+				for _, k := range keys {
+					incomingNos[k.groupNo] = true
 				}
 
 				var existingGroups []models.SubjectGroup
 				if err := tx.Where("subject_id = ?", subjectID).Find(&existingGroups).Error; err != nil {
 					return err
 				}
-				var untouchedIDs []uint
+				untouchedCount := 0
 				for _, eg := range existingGroups {
 					if !incomingNos[eg.GroupNo] {
-						untouchedIDs = append(untouchedIDs, eg.ID)
+						untouchedCount++
 					}
 				}
-				if len(untouchedIDs)+len(keys) > 3 {
+				if untouchedCount+len(keys) > 3 {
 					return fmt.Errorf("subject %q: cannot have more than 3 groups", groups[keys[0]].subjectName)
-				}
-				if len(untouchedIDs) > 0 {
-					var untouchedSessions []models.SubjectGroupSession
-					if err := tx.Where("subject_group_id IN ?", untouchedIDs).Find(&untouchedSessions).Error; err != nil {
-						return err
-					}
-					for _, key := range keys {
-						sg := groups[key]
-						for _, a := range sg.sessions {
-							for _, b := range untouchedSessions {
-								if a.day == b.Day && a.from < b.To && a.to > b.From {
-									return fmt.Errorf("line %s: subject %q group %d overlaps with existing group session", a.line, sg.subjectName, sg.groupNo)
-								}
-							}
-						}
-					}
 				}
 			}
 
-			// 4. Upsert SubjectGroup headers and replace their 3 SubjectGroupSession rows
+			// 4. Upsert SubjectGroup headers and replace their SubjectGroupSession rows
 			for _, key := range order {
 				sg := groups[key]
 
