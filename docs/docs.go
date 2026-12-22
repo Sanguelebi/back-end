@@ -771,7 +771,7 @@ const docTemplate = `{
         },
         "/login": {
             "post": {
-                "description": "Authenticate a user and return a JWT token in an HttpOnly cookie",
+                "description": "Authenticate a user and set access (token) and refresh (refresh_token) HttpOnly cookies. Supports optional remember_me flag.",
                 "consumes": [
                     "application/json"
                 ],
@@ -811,16 +811,19 @@ const docTemplate = `{
                         "schema": {
                             "$ref": "#/definitions/models.JsonErrorResponse"
                         }
+                    },
+                    "500": {
+                        "description": "Error returned will be: 'Failed to login'",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
                     }
                 }
             }
         },
         "/logout": {
             "post": {
-                "description": "Logout the user",
-                "consumes": [
-                    "application/json"
-                ],
+                "description": "Revoke the refresh token session family and clear both token and refresh_token HttpOnly cookies.",
                 "produces": [
                     "application/json"
                 ],
@@ -830,9 +833,15 @@ const docTemplate = `{
                 "summary": "Logout",
                 "responses": {
                     "200": {
-                        "description": "Logged out.",
+                        "description": "Error/message returned: 'logged out successfully'",
                         "schema": {
                             "$ref": "#/definitions/models.JsonSuccesfulResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Error returned will be: 'Failed to revoke session'",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
                         }
                     }
                 }
@@ -1306,6 +1315,38 @@ const docTemplate = `{
                     },
                     "403": {
                         "description": "Registration window is not active",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/refresh": {
+            "post": {
+                "description": "Rotate the refresh_token HttpOnly cookie and issue new token and refresh_token HttpOnly cookies.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "auth"
+                ],
+                "summary": "Refresh Token",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonLoginResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Error returned will be: 'Missing refresh token' or 'Invalid or expired refresh token'",
+                        "schema": {
+                            "$ref": "#/definitions/models.JsonErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Error returned will be: 'Failed to refresh token'",
                         "schema": {
                             "$ref": "#/definitions/models.JsonErrorResponse"
                         }

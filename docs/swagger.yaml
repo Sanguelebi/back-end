@@ -1294,7 +1294,8 @@ paths:
     post:
       consumes:
       - application/json
-      description: Authenticate a user and return a JWT token in an HttpOnly cookie
+      description: Authenticate a user and set access (token) and refresh (refresh_token)
+        HttpOnly cookies. Supports optional remember_me flag.
       parameters:
       - description: Login Credentials
         in: body
@@ -1317,21 +1318,28 @@ paths:
           description: 'Error returned will be: ''Invalid email or password'''
           schema:
             $ref: '#/definitions/models.JsonErrorResponse'
+        "500":
+          description: 'Error returned will be: ''Failed to login'''
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
       summary: Login
       tags:
       - auth
   /logout:
     post:
-      consumes:
-      - application/json
-      description: Logout the user
+      description: Revoke the refresh token session family and clear both token and
+        refresh_token HttpOnly cookies.
       produces:
       - application/json
       responses:
         "200":
-          description: Logged out.
+          description: 'Error/message returned: ''logged out successfully'''
           schema:
             $ref: '#/definitions/models.JsonSuccesfulResponse'
+        "500":
+          description: 'Error returned will be: ''Failed to revoke session'''
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
       summary: Logout
       tags:
       - auth
@@ -1647,6 +1655,29 @@ paths:
       summary: Delete priority
       tags:
       - student
+  /refresh:
+    post:
+      description: Rotate the refresh_token HttpOnly cookie and issue new token and
+        refresh_token HttpOnly cookies.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.JsonLoginResponse'
+        "401":
+          description: 'Error returned will be: ''Missing refresh token'' or ''Invalid
+            or expired refresh token'''
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+        "500":
+          description: 'Error returned will be: ''Failed to refresh token'''
+          schema:
+            $ref: '#/definitions/models.JsonErrorResponse'
+      summary: Refresh Token
+      tags:
+      - auth
   /registrations/active:
     get:
       description: Returns the registration when its window is open. Before the start
