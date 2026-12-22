@@ -53,7 +53,7 @@ func RequireAuth(secret []byte) gin.HandlerFunc {
 func AdminOnly() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		userRole := c.Keys["userRole"]
-		if userRole != models.RoleAdmin.String() || userRole != models.RoleSuperAdmin.String() {
+		if userRole != models.RoleAdmin.String() && userRole != models.RoleSuperAdmin.String() {
 			c.JSON(http.StatusForbidden, gin.H{"error": "Not allowed to access the endpoint."})
 			c.Abort()
 			return

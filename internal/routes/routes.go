@@ -230,7 +230,6 @@ func SetupRouter(app *config.AppData) *gin.Engine {
 			// http://localhost:8080/api/files/download?key=profile-pictures/your-file.png
 			files.GET(
 				"/download",
-				middleware.RequireAuth(app.JWTSecret),
 				handlers.DownloadFileHandler(app.S3, app.S3Bucket),
 			)
 

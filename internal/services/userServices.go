@@ -242,7 +242,7 @@ func LogoutService(rawRefresh string, app *config.AppData) error {
 
 func GetAllUsersService(app *config.AppData) ([]models.Users, error) {
 	var users []models.Users
-	if err := app.DB.Find(&users).Error; err != nil {
+	if err := app.DB.Where("role <> ?", models.RoleSuperAdmin).Find(&users).Error; err != nil {
 		return nil, err
 	}
 
